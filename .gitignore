@@ -2,6 +2,16 @@
 runs/
 muse-reports/
 ori-reports/
+
+# Godot local editor cache
+godot/.godot/
+
+# Local workspace / IDE config
+.claude
+.envrc
+.gemini
+.mcp.json
+.pre-commit-config.yaml
 *.log
 .DS_Store
 Thumbs.db

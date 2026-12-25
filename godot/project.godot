@@ -1,0 +1,27 @@
+; Engine configuration file.
+; DERİN KUYU — Pixel-Art SRT Mağaracılık Oyunu (Godot 4.8)
+
+config_version=5
+
+[application]
+
+config/name="DERİN KUYU — SRT Mağaracılık"
+config/description="Pixel-Art Karst Mağara Keşif ve Tek İp Tekniği (SRT) Simülatörü"
+run/main_scene="res://scenes/Main.tscn"
+config/features=PackedStringArray("4.8", "GL Compatibility")
+config/icon="res://icon.svg"
+
+[display]
+
+window/size/viewport_width=1280
+window/size/viewport_height=720
+window/size/resizable=true
+window/stretch/mode="canvas_items"
+window/stretch/aspect="keep"
+
+[rendering]
+
+textures/canvas_textures/default_texture_filter=0
+renderer/rendering_method="gl_compatibility"
+renderer/rendering_method.mobile="gl_compatibility"
+environment/defaults/default_clear_color=Color(0.027451, 0.0352941, 0.054902, 1)
