@@ -36,31 +36,98 @@
       <!-- Bottom-left quick status / notifications -->
       <div id="toast-feed" aria-live="polite"></div>
 
+      <!-- Live beginner guide: hidden until KEŞFE BAŞLA is clicked -->
+      <div id="tutorial-guide" class="hud-panel guide-panel hidden" aria-live="polite">
+        <div class="guide-head">
+          <span class="guide-title">İlk Keşif Rehberi</span>
+          <button id="btn-close-guide" class="pixel-btn guide-close" title="Rehberi gizle" aria-label="Rehberi gizle">&times;</button>
+        </div>
+        <ul class="guide-steps">
+          <li class="guide-step" data-guide-step="0"><span class="guide-mark">[ ]</span> Dar geçitte sürün (C)</li>
+          <li class="guide-step" data-guide-step="1"><span class="guide-mark">[ ]</span> İlk ölçüm noktasını tara (E)</li>
+          <li class="guide-step" data-guide-step="2"><span class="guide-mark">[ ]</span> İpe bağlan (R) ve Desandör ile in (S)</li>
+          <li class="guide-step" data-guide-step="3"><span class="guide-mark">[ ]</span> Ara istasyondan geç (1-5 / E)</li>
+          <li class="guide-step" data-guide-step="4"><span class="guide-mark">[ ]</span> Frog tırmanışa geç (Q + W)</li>
+        </ul>
+        <div id="guide-complete" class="guide-complete hidden">
+          <div>İlk keşif eğitimi tamamlandı!</div>
+          <button id="btn-hide-guide" class="pixel-btn guide-hide-btn">Rehberi Gizle</button>
+        </div>
+      </div>
+
       <!-- Title / Start Overlay -->
       <div id="overlay-start" class="modal-overlay">
         <div class="modal-card start-card">
           <div class="pixel-crest">⛏️ KARST SPELEOLOJİ KEŞİF EKİBİ</div>
           <h2>DERİN KUYU</h2>
           <p class="lead">
-            Toroslar'ın derin karstik düdenine iniyorsun. <strong>Tek İp Tekniği (SRT)</strong>
-            ekipmanlarınla dikey kuyulardan in, ara istasyon (rebelay), yönlendirici (deviation)
-            ve ip düğümü geçişlerini güvenle tamamla, dar geçitlerden sürün ve <strong>6 ölçüm noktasını</strong> haritala.
+            Toroslar'ın derin karstik düdeni, seni ve tek ip ekipmanını bekliyor. Karanlıkta kaybolmadan
+            <strong>6 ölçüm noktasını</strong> haritala ve gün ışığına güvenle geri dön.
           </p>
-          <div class="controls-grid">
-            <div><kbd>A</kbd> / <kbd>D</kbd> Yürü &amp; İpte Sarkaç</div>
-            <div><kbd>W</kbd> / <kbd>S</kbd> Tırman (Frog) / İn (Stop)</div>
-            <div><kbd>Space</kbd> Zıpla / Frog Pompası</div>
-            <div><kbd>C</kbd> Dar Geçitte Sürün (Crawl)</div>
-            <div><kbd>R</kbd> İpe Bağlan / İpten Çık</div>
-            <div><kbd>Q</kbd> İniş (Stop) ↔ Tırmanış (Frog)</div>
-            <div><kbd>E</kbd> İstasyon / Emniyet Kolu / Ölçüm</div>
-            <div><kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> SRT Geçiş Adımları</div>
-            <div><kbd>F</kbd> Kafa Lambası (Düşük/Yüksek/Spot)</div>
-            <div><kbd>M</kbd> Mağara Haritası &nbsp;|&nbsp; <kbd>H</kbd> El Kitabı</div>
+          <div class="start-tabs" role="tablist" aria-label="Bilgi sekmeleri">
+            <button type="button" id="tab-intro" class="pixel-btn start-tab active" role="tab" aria-selected="true" aria-controls="panel-intro">Nasıl Oynanır? (Kısa Anlatım)</button>
+            <button type="button" id="tab-controls" class="pixel-btn start-tab" role="tab" aria-selected="false" aria-controls="panel-controls">Tuşlar &amp; SRT İpuçları</button>
+          </div>
+          <div id="panel-intro" class="start-panel" role="tabpanel">
+            <div class="gear-strip" aria-label="SRT ekipmanları">
+              <span class="gear-pill">Kask &amp; Lamba</span>
+              <span class="gear-pill">Desandör İniş</span>
+              <span class="gear-pill">Frog: Croll+El Cumarı</span>
+              <span class="gear-pill">Göbek Bağı</span>
+              <span class="gear-pill">DistoX Ölçüm</span>
+            </div>
+            <div class="walkthrough-grid">
+              <div class="walk-step">
+                <div class="walk-num">1</div>
+                <div>
+                  <strong>Keşfet &amp; Sürün</strong>
+                  <p><kbd>A</kbd>/<kbd>D</kbd> ile mağarada yürü, dar tavanlı geçitlerde <kbd>C</kbd> ile sürün, <kbd>E</kbd> ile ölçüm noktalarını tara.</p>
+                </div>
+              </div>
+              <div class="walk-step">
+                <div class="walk-num">2</div>
+                <div>
+                  <strong>İpe Bağlan &amp; İn (Desandör)</strong>
+                  <p>Kuyu başındaki ipin yanında <kbd>R</kbd> tuşuyla bağlan, <kbd>S</kbd> ile kontrollü in (<kbd>Shift</kbd> hızlı iniş).</p>
+                </div>
+              </div>
+              <div class="walk-step">
+                <div class="walk-num">3</div>
+                <div>
+                  <strong>SRT İstasyon Geçişleri</strong>
+                  <p>Ara istasyon (Rebelay), yönlendirici ve düğümlerde ekrandaki <kbd>1</kbd>–<kbd>5</kbd> (Rehberli modda <kbd>E</kbd>) adımlarını uygula; Y-Belay kur, yatay hatta Takılgeç ile ilerle.</p>
+                </div>
+              </div>
+              <div class="walk-step">
+                <div class="walk-num">4</div>
+                <div>
+                  <strong>Yukarı Çık (Frog) &amp; Sarkaç</strong>
+                  <p>İpteyken <kbd>Q</kbd> ile Frog tırmanışa geç, <kbd>W</kbd> + <kbd>Space</kbd> ile tırman; <kbd>A</kbd>/<kbd>D</kbd> ile sarkaç yap.</p>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div id="panel-controls" class="start-panel hidden" role="tabpanel">
+            <div class="controls-grid">
+              <div><kbd>A</kbd> / <kbd>D</kbd> Yürü &amp; İpte Sarkaç</div>
+              <div><kbd>W</kbd> / <kbd>S</kbd> Tırman (Frog) / İn (Desandör)</div>
+              <div><kbd>Space</kbd> Zıpla / Frog Pompası</div>
+              <div><kbd>C</kbd> Dar Geçitte Sürün (Crawl)</div>
+              <div><kbd>R</kbd> İpe Bağlan / İpten Çık</div>
+              <div><kbd>Q</kbd> İniş (Desandör) ↔ Tırmanış (Frog)</div>
+              <div><kbd>E</kbd> İstasyon / Göbek Bağı / Ölçüm</div>
+              <div><kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> SRT Geçiş Adımları</div>
+              <div><kbd>F</kbd> Kafa Lambası (Düşük/Yüksek/Spot)</div>
+              <div><kbd>M</kbd> Mağara Haritası &nbsp;|&nbsp; <kbd>H</kbd> El Kitabı</div>
+            </div>
+            <div class="start-tips">
+              <p>İpucu: Bivak kampında <kbd>E</kbd> ile pil/enerji doldur.</p>
+              <p>İpucu: <kbd>H</kbd> ile SRT El Kitabını istediğin zaman aç.</p>
+            </div>
           </div>
           <div class="modal-actions">
             <button id="btn-start-game" class="pixel-btn primary large">KEŞFE BAŞLA</button>
-            <button id="btn-open-manual-start" class="pixel-btn">SRT Tekniklerini Oku</button>
+            <button id="btn-open-manual-start" class="pixel-btn">SRT El Kitabı</button>
           </div>
         </div>
       </div>
@@ -89,7 +156,8 @@
             <span><i class="dot dot-rope"></i> SRT İpi</span>
             <span><i class="dot dot-anchor"></i> İstasyon / Rebelay</span>
             <span><i class="dot dot-survey"></i> Ölçüm Noktası</span>
-            <span><i class="dot dot-camp"></i> Bivak (Pil/Dinlenme)</span>
+            <span><i class="dot dot-camp"></i> Kamp (Gri Tarp / Pil)</span>
+            <span><i class="dot dot-rope"></i> Takılgeç</span>
           </div>
         </div>
       </div>

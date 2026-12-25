@@ -475,7 +475,124 @@ kbd {
 .fill.battery { background: var(--accent-amber); }
 .fill.rope { background: var(--accent-cyan); }
 
+/* ---- Start screen tabs, gear pills & walkthrough ---- */
+.start-tabs {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+.start-tab.active {
+  background: #d99526;
+  color: #0c0e14;
+  border-color: #ffd57a;
+}
+.start-panel { margin-bottom: 16px; }
+.gear-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+.gear-pill {
+  background: #0b0f18;
+  border: 2px solid var(--border-pixel);
+  color: var(--accent-cyan);
+  padding: 3px 8px;
+  font-size: 11px;
+  font-weight: 700;
+}
+.walkthrough-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.walk-step {
+  display: flex;
+  gap: 10px;
+  background: #0b0f18;
+  border: 2px solid var(--border-pixel);
+  padding: 10px;
+  font-size: 12px;
+  line-height: 1.5;
+}
+.walk-step strong { color: var(--accent-amber); }
+.walk-step p { color: #cdd9ee; margin-top: 3px; }
+.walk-num {
+  flex-shrink: 0;
+  width: 24px;
+  height: 24px;
+  line-height: 24px;
+  text-align: center;
+  background: var(--accent-amber);
+  color: #0b0e14;
+  border: 2px solid #ffe08a;
+  font-weight: 700;
+}
+.start-tips { font-size: 12px; line-height: 1.6; color: #cdd9ee; }
+#panel-controls .controls-grid { margin-bottom: 10px; }
+
+/* ---- Live beginner guide (top-left, never blocks prompt/toasts) ---- */
+.guide-panel {
+  top: 14px;
+  left: 14px;
+  transform: none;
+  min-width: 0;
+  max-width: 245px;
+  width: 245px;
+  border-color: var(--accent-cyan);
+  background: rgba(10, 15, 24, 0.88);
+  padding: 8px 10px;
+  z-index: 16;
+  pointer-events: auto;
+}
+.guide-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+.guide-title {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+  color: var(--accent-cyan);
+}
+.guide-close {
+  padding: 0 6px;
+  line-height: 1.4;
+  pointer-events: auto;
+}
+.guide-steps { list-style: none; font-size: 11px; line-height: 1.5; }
+.guide-step { padding: 2px 0; color: #cdd9ee; }
+.guide-step.done { color: var(--accent-green); }
+.guide-mark { color: var(--accent-amber); font-weight: 700; }
+.guide-step.done .guide-mark { color: var(--accent-green); }
+.guide-complete {
+  margin-top: 8px;
+  border-top: 1px solid var(--border-pixel);
+  padding-top: 8px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--accent-green);
+}
+.guide-hide-btn { margin-top: 6px; font-size: 11px; padding: 3px 8px; }
+
+/* Keep top bar on one tidy row on medium desktop widths */
+@media (min-width: 860px) {
+  #top-bar { flex-wrap: nowrap; }
+  .top-controls { flex-wrap: nowrap; flex-shrink: 0; }
+  .top-controls .pixel-btn {
+    padding: 4px 7px;
+    font-size: 11px;
+    white-space: nowrap;
+  }
+  .brand h1 { font-size: 15px; }
+}
+
 @media (max-width: 820px) {
   .brand-sub { display: none; }
   .controls-grid { grid-template-columns: 1fr; }
+  .walkthrough-grid { grid-template-columns: 1fr; }
 }

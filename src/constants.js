@@ -21,6 +21,7 @@
     RAPPEL_FAST_SPEED: 112,
     FROG_CLIMB_SPEED: 44,
     FROG_PUMP_BOOST: 34,
+    TRAVERSE_SPEED: 48,
     SWING_FORCE: 130,
     PLAYER_W: 10,
     PLAYER_H: 15,
@@ -45,21 +46,24 @@
 
   // SRT Anchor / Rigging Node types
   CaveSRT.ANCHOR_TYPE = {
-    Y_HANG: 'y_hang',         // Pitch-head double anchor (start of a rope)
-    REBELAY: 'rebelay',       // Mid-pitch anchor dividing rope into two legs (requires cowstail + gear transfer)
+    Y_HANG: 'y_hang',         // Y-Belay pitch-head double anchor (start of a vertical rope)
+    REBELAY: 'rebelay',       // Mid-pitch anchor dividing rope into two legs (5-step pass)
     DEVIATION: 'deviation',   // Directional sling pulling rope away from waterfall/rub point
     KNOT: 'knot',             // Mid-rope join / alpine butterfly knot (requires safe knot pass)
-    BOTTOM_END: 'bottom_end'  // End knot (figure-8 stopper) at bottom of a pitch
+    BOTTOM_END: 'bottom_end', // End knot (figure-8 stopper) at bottom of a pitch
+    TRAVERSE_BOLT: 'traverse_bolt', // Intermediate bolt/loop on a horizontal Takılgeç line
+    TRAVERSE_END: 'traverse_end'    // Start/end bolt on a horizontal Takılgeç line
   };
 
   // Player locomotion & SRT state machine modes
   CaveSRT.STATE = {
     GROUND: 'GROUND',                 // Walking / standing / jumping on cave floor
     CRAWL: 'CRAWL',                   // Crawling through tight 1-tile squeeze passages
-    RAPPEL_STOP: 'RAPPEL_STOP',       // Descending on SRT rope with Petzl Stop descender
-    ASCEND_FROG: 'ASCEND_FROG',       // Ascending on SRT rope with Frog system (Croll + Jumar)
-    MANEUVER: 'MANEUVER',             // Executing step-by-step SRT maneuver (rebelay, deviation, knot, pitch-head)
-    FALLING: 'FALLING'                // Unsecured airborne fall (checked for impact or cowstail catch)
+    RAPPEL_STOP: 'RAPPEL_STOP',       // Descending on SRT rope with Stop desandör
+    ASCEND_FROG: 'ASCEND_FROG',       // Ascending on SRT rope with Frog system (Croll + el cumarı)
+    TRAVERSE: 'TRAVERSE',             // Moving horizontally on a Takılgeç with uzun + kısa göbek bağları
+    MANEUVER: 'MANEUVER',             // Executing step-by-step SRT maneuver
+    FALLING: 'FALLING'                // Unsecured airborne fall (checked for impact or safety catch)
   };
 
   // Headlamp beam presets
@@ -75,8 +79,9 @@
     STATE: {
       GROUND: 'Yürüyüş',
       CRAWL: 'Sürünme (Dar Geçit)',
-      RAPPEL_STOP: 'SRT İniş (Stop)',
+      RAPPEL_STOP: 'SRT İniş (Desandör)',
       ASCEND_FROG: 'SRT Tırmanış (Frog)',
+      TRAVERSE: 'Takılgeç (Yatay Hat)',
       MANEUVER: 'SRT İstasyon Geçişi',
       FALLING: 'Serbest Düşüş!'
     },
@@ -87,11 +92,13 @@
       OFF: 'Kapalı'
     },
     ANCHOR: {
-      y_hang: 'Y-İstasyon (Kuyu Başı)',
+      y_hang: 'Y-Belay (Kuyu Başı)',
       rebelay: 'Ara İstasyon (Rebelay)',
       deviation: 'Yönlendirici (Deviation)',
       knot: 'İp Düğümü (Kelebek Düğüm)',
-      bottom_end: 'İp Sonu Düğümü'
+      bottom_end: 'İp Sonu Düğümü',
+      traverse_bolt: 'Takılgeç Ara Spiti (Loop)',
+      traverse_end: 'Takılgeç Ucu'
     }
   };
 
