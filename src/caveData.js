@@ -138,12 +138,17 @@
     set(114, 68, TILE.ROCK);
     set(115, 67, TILE.ROCK);
     R(110, 119, 63, 65, E);                 // fossil gallery (survey #5), floor row 66
-    R(115, 118, 66, 66, E);                 // open gap: stairs (treads cols 111-115) climb up into Fosil Galerisi at floor row 66
+    R(114, 116, 66, 66, E);                 // stair opening ONLY cols 114-116 row 66; cols 117-119 stay SOLID ROCK so survey_5 (1896,1050) has floor 6px below
+    R(117, 119, 66, 66, TILE.ROCK);
+
+    // ---- Zone 2 underground river (Yeraltı Deresi): long boat crossing, bed row 35
+    R(51, 59, 33, 34, TILE.WATER);          // 9-wide river, surface y=528; west shore cols 44-50 row 33 / east shore cols 60-63 row 33 stay solid
 
     // ---- Shaft 4 (Rope 4) + Kristal Salon & Buyuk Sifon (floor row 90)
+    R(85, 92, 68, 71, E);                   // wide Shaft 4 pitch head opening into Pendulum Gallery (no 1-tile pinch); floor col 93-96 row 72 stays solid
     R(85, 92, 72, 89, E);                   // shaft4 opening at gallery west end
     R(72, 118, 84, 89, E);                  // Kristal Salon air
-    R(100, 109, 90, 90, TILE.WATER);        // sump pool (pit floor row 91)
+    R(97, 109, 90, 91, TILE.WATER);         // Büyük Sifon Gölü: 13-wide deep lake, surface y=1440, bed row 92; shores cols 72-96 / 110-118 row 90 stay solid
     R(74, 75, 87, 89, TILE.FLOWSTONE);      // flowstone columns
     R(112, 113, 88, 89, TILE.FLOWSTONE);
 
@@ -156,7 +161,7 @@
     crystals.forEach(function (p) { set(p[0], p[1], TILE.CRYSTAL); });
     var stalactites = [[8,4],[12,4],[20,6],[48,11],[51,11],[55,30],[60,30],[70,40],[101,47],[108,47],[95,67],[112,63],[76,84],[98,84],[104,84],[114,84]];
     stalactites.forEach(function (p) { set(p[0], p[1], TILE.STALACTITE); });
-    var stalagmites = [[13,9],[36,9],[52,32],[58,32],[86,53],[94,71],[80,89],[97,89],[110,89]];
+    var stalagmites = [[13,9],[36,9],[86,53],[94,71],[80,89],[110,89]]; // none in river cols 51-59 rows 32-34 nor lake cols 97-109 rows 89-91
     stalagmites.forEach(function (p) { set(p[0], p[1], TILE.STALAGMITE); });
 
     // ---- SRT ropes & anchors (strictly increasing y per rope) ----
@@ -209,25 +214,25 @@
       {
         id: 'traverse_1', name: 'Şelale Balkonu Takılgeçi', rigged: true,
         anchors: [
-          anchor('t1_a0', AT.TRAVERSE_END, 1148, 656, 'Takılgeç Ucu (Şelale Balkonu)', false, 0, true),
-          anchor('t1_a1', AT.TRAVERSE_BOLT, 1196, 656, 'Takılgeç Ara Spiti (Loop)', false, 0, false),
-          anchor('t1_a2', AT.TRAVERSE_END, 1244, 656, 'Takılgeç Ucu (Sürtünme Bacası)', false, 0, false)
+          anchor('t1_a0', AT.TRAVERSE_END, 1148, 664, 'Takılgeç Ucu (Şelale Balkonu)', false, 0, true),
+          anchor('t1_a1', AT.TRAVERSE_BOLT, 1192, 660, 'Takılgeç Ara Spiti (Loop)', false, 0, false),
+          anchor('t1_a2', AT.TRAVERSE_END, 1234, 656, 'Takılgeç Ucu (Sürtünme Bacası)', false, 0, false)
         ]
       },
       {
         id: 'traverse_2', name: 'Fosil Galerisi Takılgeçi', rigged: true,
         anchors: [
-          anchor('t2_a0', AT.TRAVERSE_END, 1772, 1024, 'Takılgeç Ucu (Galeri Girişi)', false, 0, true),
-          anchor('t2_a1', AT.TRAVERSE_BOLT, 1824, 1024, 'Takılgeç Ara Spiti (Loop)', false, 0, false),
-          anchor('t2_a2', AT.TRAVERSE_END, 1876, 1024, 'Takılgeç Ucu (Fosil Galerisi)', false, 0, false)
+          anchor('t2_a0', AT.TRAVERSE_END, 1788, 1024, 'Takılgeç Ucu (Galeri Girişi)', false, 0, true),
+          anchor('t2_a1', AT.TRAVERSE_BOLT, 1836, 1024, 'Takılgeç Ara Spiti (Loop)', false, 0, false),
+          anchor('t2_a2', AT.TRAVERSE_END, 1880, 1024, 'Takılgeç Ucu (Fosil Galerisi)', false, 0, false)
         ]
       },
       {
         id: 'traverse_3', name: 'Sarkaç Galerisi Takılgeçi', rigged: true,
         anchors: [
-          anchor('t3_a0', AT.TRAVERSE_END, 1648, 1098, 'Takılgeç Ucu (Düğüm Kuyusu)', false, 0, true),
-          anchor('t3_a1', AT.TRAVERSE_BOLT, 1692, 1098, 'Takılgeç Ara Spiti (Loop)', false, 0, false),
-          anchor('t3_a2', AT.TRAVERSE_END, 1736, 1098, 'Takılgeç Ucu (Sarkaç Oyuğu)', false, 0, false)
+          anchor('t3_a0', AT.TRAVERSE_END, 1654, 1102, 'Takılgeç Ucu (Düğüm Kuyusu)', false, 0, true),
+          anchor('t3_a1', AT.TRAVERSE_BOLT, 1694, 1102, 'Takılgeç Ara Spiti (Loop)', false, 0, false),
+          anchor('t3_a2', AT.TRAVERSE_END, 1736, 1106, 'Takılgeç Ucu (Sarkaç Oyuğu)', false, 0, false)
         ]
       }
     ];
@@ -243,8 +248,13 @@
     ];
 
     var camps = [
-      { id: 'camp_1', name: 'Kamp 1 — İlk Kuyu Kampı (Gri Tarp)', x: 1000, y: 520 },
-      { id: 'camp_2', name: 'Kamp 2 — Sarkaç Kampı (Gri Tarp)', x: 1880, y: 1144 }
+      { id: 'camp_1', name: 'Kamp 1 — İlk Kuyu Kampı (Gri Çadır)', x: 1000, y: 520 },
+      { id: 'camp_2', name: 'Kamp 2 — Sarkaç Kampı (Gri Çadır)', x: 1880, y: 1144 }
+    ];
+
+    var boats = [
+      { id: 'boat_1', name: 'Şişme Mağara Botu (Yeraltı Deresi)', x: 832, y: 528, minX: 824, maxX: 952, surfaceY: 528, facing: 1, spawnX: 832, spawnY: 528 },
+      { id: 'boat_2', name: 'Şişme Mağara Botu (Büyük Sifon)', x: 1568, y: 1440, minX: 1560, maxX: 1744, surfaceY: 1440, facing: 1, spawnX: 1568, spawnY: 1440 }
     ];
 
     var zones = [
@@ -299,9 +309,21 @@
       cols: COLS, rows: ROWS, tileSize: TS,
       grid: grid, explored: explored,
       spawn: { x: 69, y: 145 },
-      zones: zones, ropes: ropes, traverses: traverses, surveys: surveys, camps: camps,
+      zones: zones, ropes: ropes, traverses: traverses, surveys: surveys, camps: camps, boats: boats,
       ambientDrops: ambientDrops
     };
+  }
+
+  function isDeepWaterAtPixel(world, px, py) {
+    var ts = (world && world.tileSize) || TS;
+    var col = Math.floor(px / ts), row = Math.floor(py / ts);
+    if (getTileAt(world, col, row) !== TILE.WATER) return false;
+    if (getTileAt(world, col, row + 1) === TILE.WATER) return true;
+    var span = 1, c = col - 1;
+    while (getTileAt(world, c, row) === TILE.WATER) { span++; c--; }
+    c = col + 1;
+    while (getTileAt(world, c, row) === TILE.WATER) { span++; c++; }
+    return span >= 6;
   }
 
   CaveSRT.CaveData = {
@@ -312,7 +334,8 @@
     getZoneAt: getZoneAt,
     revealAround: revealAround,
     getRopePointAt: getRopePointAt,
-    getTraversePointAt: getTraversePointAt
+    getTraversePointAt: getTraversePointAt,
+    isDeepWaterAtPixel: isDeepWaterAtPixel
   };
 })();
 

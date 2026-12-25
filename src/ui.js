@@ -51,22 +51,26 @@
       'aşağı kaydır, sonra fren elini gevşeterek yumuşakça akıt. Hızlı inişte Desandör gövdesi ısınır: ısınma hissi ' +
       'varsa dur ve soğumasını bekle. Bu oyunda iniş <kbd>S</kbd> (hızlı iniş için <kbd>Shift</kbd>), ' +
       'sarkaç düzeltmesi <kbd>A</kbd>/<kbd>D</kbd> ile yapılır.</p>');
-    s += manualSection('3. Frog Sistemi ile Tırmanış (Croll + El Cumarı)',
-      '<p>Frog sisteminde gövdenin ağırlığı <strong>Croll</strong> (göğüs ascenderi) ve bir ayak halkasına bağlı ' +
+    s += manualSection('3. Cumar Sistemi ile Tırmanış (Croll + El Cumarı)',
+      '<p>Cumar sisteminde gövdenin ağırlığı <strong>Croll</strong> (göğüs ascenderi) ve bir ayak halkasına bağlı ' +
       '<strong>El Cumarı</strong> el ascenderi paylaşır. Oturarak geriye yaslan, ayak halkasında yüksel, El Cumarı&#8217;ı yukarı ' +
       'kaydır, Croll&#8217;u ipe oturt ve oturma kemeriyle paylaştır. Ritmik pompa (otur-kalk) enerjiyi korur; ' +
-      'tırmanışta nefesini tutma. Bu oyunda <kbd>Q</kbd> ile Desandör&#8596;Frog arasında geçiş yapılır, ' +
-      '<kbd>W</kbd> tırmandırır, <kbd>Space</kbd> Frog pompasıdır; <kbd>A</kbd>/<kbd>D</kbd> sarkacı düzeltir.</p>');
+      'tırmanışta nefesini tutma. Bu oyunda <kbd>Q</kbd> ile Desandör&#8596;Cumar arasında geçiş yapılır, ' +
+      '<kbd>W</kbd> tırmandırır, <kbd>Space</kbd> Cumar pompasıdır; <kbd>A</kbd>/<kbd>D</kbd> sarkacı düzeltir.</p>');
     s += manualSection('4. Ara İstasyon (Rebelay) — 5 Adımlı Güvenli Geçiş',
       '<p>Ara istasyon ipi tek uzun parçadan iki bele böler; amaç sürtünmeyi ve şelale temasını azaltmaktır. ' +
       'Sıralama katıdır: <strong>1.</strong> kısa göbek bağını ara istasyona tak (iki kol birden kilitlenir), ' +
       '<strong>2.</strong> Desandör ya da El Cumarı/Croll&#8217;u alt ipe aktar, <strong>3.</strong> göbek bağını çöz ve harekete devam et. ' +
       'Bu oyunda rebelay adımları <kbd>1</kbd>–<kbd>5</kbd> tuşlarıyla (Rehberli modda <kbd>E</kbd>) tamamlanır: kısa göbek bağı → desandörü sökmeden üst ipe el cumarı → desandörü alt ipe bağla ve kilitle → kısa göbek bağını al → el cumarını al!</p>');
     s += manualSection('5. Takılgeç (Yatay Hat) &amp; Loop Geçişi',
-      '<p>Yatay hatta <strong>uzun ve kısa göbek bağları</strong> takılı ilerlersin (<kbd>A</kbd>/<kbd>D</kbd>); ara spitteki loopa geçmek için <strong>el cumarını</strong> sonraki hatta bağla, uzun göbek bağını aktar, kısa göbek bağını aktar ve el cumarını al. Dikey ipe <kbd>R</kbd>, takılgeçe dikeyden <kbd>E</kbd> ile geçilir.</p>');
+      '<p>Yatay hatta <strong>uzun ve kısa göbek bağları</strong> takılı ilerlersin (<kbd>A</kbd>/<kbd>D</kbd>). ' +
+      '<strong>Dikey ipten takılgeçe geçiş sırası:</strong> önce uzun ve kısa göbek bağlarını takılgeçe bağla, sonra desandörden çık ve takılgeçte ilerlemeye başla (<kbd>E</kbd>, 2 adım). ' +
+      '<strong>Takılgeçten dikey ipe dönüş:</strong> desandörü dikey ipe bağla ve kilitle, sonra uzun ve kısa göbek bağlarını takılgeçten al ve dikey hatta devam et (<kbd>R</kbd> veya <kbd>E</kbd>, 2 adım). ' +
+      'Ara spitteki loopa geçmek için <strong>el cumarını</strong> sonraki hatta bağla, uzun göbek bağını sonraki loopa aktar, kısa göbek bağını aktar ve el cumarını al (3 adım). ' +
+      'Yerden takılgeçe <kbd>R</kbd> ile bağlanabilir, takılgeç ucunda veya sağlam balkonda <kbd>R</kbd> ile güvenle inebilirsin.</p>');
     s += manualSection('6. Yönlendirici (Deviation) &amp; Şelale Kaçışı',
       '<p><strong>Deviation</strong>, ipin ana cıltasından ayrı bir spitten yönlendirilmesidir; şelale perdesi ve ' +
-      'sürtünme kenarlarından uzak durmayı sağlar. Uzun göbek bağıyla yönlendiriciye sabitle, karabina/perlonu ' +
+      'sürtünme kenarlarından uzak durmayı sağlar. Uzun göbek bağıyla yönlendiriciye sabitle, karabin/perlonu ' +
       'sistemin diğer tarafına aktar, ipi perde dışına al ve devam et. İp şelale içinde kalırsa mağaracı üşür ve ' +
       'enerjisi tükenir. Bu oyunda deviation geçişi 3 adımlıdır; şelaleyi <kbd>A</kbd>/<kbd>D</kbd> sarkacıyla yanal olarak da kaçabilirsin.</p>');
     s += manualSection('7. İp Düğümü (Kelebek Düğüm) Geçişi',
@@ -78,15 +82,20 @@
       '<p><strong>Sarkaç:</strong> ip üzerindeyken <kbd>A</kbd>/<kbd>D</kbd> ile ritmik itme yap; aşırı savrulma ' +
       'ip sürtünmesini artırır, özellikle keskin sürtünme kenarlarında ipi aşındırır. Karşı duvardaki oyuğa ' +
       'erişmek için kısa salınımlarla hedefe yaklaş ve ip ucunda beklemeden tutun. ' +
-      '<strong>Dar geçit:</strong> tek karo yüksekliğindeki sürünme pasajında <kbd>C</kbd> ile alçal, ' +
-      'sırt çantasını önde iterek sürün; tavan alçaksa ayağa kalkmaya zorlama.</p>');
-    s += manualSection('9. Kafa Lambası Pil Yönetimi, Gri Tarp Kampı &amp; Ölçüm İstasyonları',
+      '<strong>Dar geçit:</strong> tek karo yüksekliğindeki sürünme pasajında <kbd>S</kbd> basılı tutarak alçal ve sürün; ' +
+      'sırt çantasını önde iterek ilerle. <kbd>S</kbd> bırakıldığında tavan müsaitse otomatik ayağa kalkarsın; üstte kaya varsa sürünme sürer.</p>');
+    s += manualSection('9. Kafa Lambası Pil Yönetimi, Üçgen Gri Çadır (Mumlu Kamp) &amp; Ölçüm İstasyonları',
       '<p><kbd>F</kbd> kafa lambasını Düşük &#8594; Yüksek &#8594; Uzak Spot &#8594; Kapalı döngüsünde değiştirir; ' +
       'Spot uzak duvar ve ip hattını, Yüksek genel galeriyi aydınlatır. Pil tamamen biterse acil loş ışık devreye ' +
       'girerek tam karanlıkta kalmayı önler. <strong>Bivak</strong>ta <kbd>E</kbd> ile dinlen: pil ve enerji dolar, ' +
       'ipler onarılır, checkpoint güncellenir. <strong>Ölçüm istasyonları</strong> (cairn + DistoX hedefi) ' +
       '<kbd>E</kbd> ile taranır; 6 ölçüm tamamlanırsa keşif biter. Harita <kbd>M</kbd>, el kitabı <kbd>H</kbd>, ' +
       'son istasyona dönüş <kbd>Backspace</kbd> / Yeniden Başla düğmesidir.</p>');
+    s += manualSection('10. Sulu Geçişler &amp; Şişme Bot',
+      '<p><strong>Kısa sığ sularda</strong> tabanda yürüyerek rahatça geçersin (hafifçe yavaşlarsın, yüzme gerekmez). ' +
+      '<strong>Uzun yeraltı göllerinde</strong> (derin sulu geçiş) kıyıdaki <strong>şişme bota</strong> <kbd>E</kbd> ile bin, ' +
+      '<kbd>A</kbd>/<kbd>D</kbd> ile kürek çek ve karşı kıyıda <kbd>E</kbd> ile bottan in. Bot olmadan derin suya girersen ' +
+      'yüzeye yakın güvenle yüzer, kıyıya geri yüzebilirsin. <strong>Üçgen Gri Çadır (Mumlu Kamp)</strong> güvenli dinlenme noktasıdır.</p>');
     return s;
   }
 
@@ -250,8 +259,8 @@
     var scanDone = scannedCount >= 1;
     var rappelDone = player.state === STATE.RAPPEL_STOP;
     var maneuverDone = (player.stats && player.stats.maneuversCompleted) >= 1;
-    var frogDone = player.state === STATE.ASCEND_FROG;
-    var flags = [crawlDone, scanDone, rappelDone, maneuverDone, frogDone];
+    var cumarDone = player.state === STATE.ASCEND_FROG;
+    var flags = [crawlDone, scanDone, rappelDone, maneuverDone, cumarDone];
     var i;
     for (i = 0; i < flags.length; i++) {
       if (flags[i]) guideLatched[i] = true;
@@ -280,11 +289,12 @@
   }
 
   function safetyLabel(player) {
+    if (player.state === STATE.BOAT) return 'Şişme Bot';
     if (player.state === STATE.TRAVERSE) return 'Uzun+Kısa Göbek Bağı';
     if (player.cowstailAnchorId) return 'Kısa Göbek Bağı Takılı!';
     if (player.state === STATE.MANEUVER) return 'Kısa Göbek Bağı Takılı!';
     if (player.state === STATE.RAPPEL_STOP) return 'İpte (Desandör)';
-    if (player.state === STATE.ASCEND_FROG) return 'İpte (Frog)';
+    if (player.state === STATE.ASCEND_FROG) return 'İpte (Cumar)';
     if (player.state === STATE.FALLING) return 'Serbest Düşüş!';
     return 'Serbest';
   }

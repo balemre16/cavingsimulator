@@ -130,15 +130,36 @@
     }
   }
 
-  function paintWater(ctx, dx, dy, phase, col) {
-    px(ctx, dx, dy, 16, 16, P.waterDeep);
-    px(ctx, dx, dy + 2, 16, 2, P.waterTop);
+  function paintWater(ctx, dx, dy, phase, col, row, world) {
+    var aboveIsWater = false;
+    if (world && typeof row === 'number') aboveIsWater = tileAt(world, col, row - 1) === TILE.WATER;
     var off = Math.round(Math.sin(phase * 6.28) * 2);
-    for (var i = 0; i < 3; i++) {
-      var rx = dx + ((i * 6 + off + (col & 3)) & 13);
-      px(ctx, rx, dy + 5 + i * 3, 3, 1, P.waterFoam);
+    if (aboveIsWater) {
+      // deep underwater tile: rich subterranean blue-teal with caustic flecks
+      px(ctx, dx, dy, 16, 16, '#0b2638');
+      px(ctx, dx, dy + 3, 16, 3, '#164e6b');
+      for (var d = 0; d < 3; d++) {
+        var dcx = dx + ((d * 6 + off + (col & 3)) & 13);
+        px(ctx, dcx, dy + 4 + d * 4, 3, 1, '#3aa6c4');
+      }
+      px(ctx, dx + ((hash2(col, row) >> 3) & 12), dy + 13, 3, 1, '#164e6b');
+    } else {
+      // water surface: turquoise meniscus, shimmer, mineral teal depth below
+      ctx.globalAlpha = 0.92;
+      px(ctx, dx, dy, 16, 5, '#164e6b');
+      px(ctx, dx, dy + 5, 16, 5, '#164e6b');
+      px(ctx, dx, dy + 10, 16, 6, '#0d2f45');
+      ctx.globalAlpha = 1;
+      px(ctx, dx, dy, 16, 1, '#7be0ef');                    // meniscus foam line
+      px(ctx, dx, dy + 1, 16, 1, '#3aa6c4');
+      px(ctx, dx + ((off + 2) & 12), dy, 4, 1, '#c9f6ff');  // moving crest highlight
+      for (var i = 0; i < 3; i++) {
+        var rx = dx + ((i * 6 + off + (col & 3)) & 13);
+        px(ctx, rx, dy + 4 + i * 3, 3, 1, P.waterFoam);
+      }
+      px(ctx, dx + ((off + 5) & 13), dy + 7, 3, 1, '#7be0ef');
+      px(ctx, dx + ((13 - off) & 13), dy + 11, 2, 1, '#3aa6c4');
     }
-    px(ctx, dx, dy, 16, 1, P.waterFoam);
   }
 
   function paintWaterfall(ctx, dx, dy, phase, row) {
@@ -196,42 +217,48 @@
   }
 
   function paintBivouac(ctx, dx, dy, time) {
-    // Gergin Gri Tarp Çadırı: taut gray A-frame ridge tarp, guy-lines to
-    // edge pegs, metallic poles, dark interior, rolled mat + amber lantern.
+    // Simple crisp triangular gray tent (isosceles triangle) with a candle
+    // right in the middle of the dark doorway. Rows dy+2 (peak) to dy+15.
     var tt = time || 0;
-    // thin metallic camp poles at both ends of the ridge line
-    px(ctx, dx + 2, dy + 3, 1, 12, '#c4ccd8');
-    px(ctx, dx + 13, dy + 3, 1, 12, '#c4ccd8');
-    // diagonal taut guy-lines down to tiny ground pegs (dx + 0 / dx + 15)
-    line(ctx, dx + 2, dy + 5, dx, dy + 15, '#cfd6e0', 1);
-    line(ctx, dx + 13, dy + 5, dx + 15, dy + 15, '#cfd6e0', 1);
-    px(ctx, dx, dy + 15, 2, 1, '#cfd6e0');
-    px(ctx, dx + 14, dy + 15, 2, 1, '#cfd6e0');
-    // taut tarp roof: bright ridge highlight, mid-gray fabric, shaded fold
-    px(ctx, dx + 2, dy + 3, 12, 1, '#9aa5b5');       // top ridge highlight
-    px(ctx, dx + 4, dy + 4, 8, 1, '#9aa5b5');
-    px(ctx, dx + 3, dy + 5, 10, 1, '#727d8f');       // mid gray waterproof fabric
-    px(ctx, dx + 2, dy + 6, 12, 2, '#727d8f');
-    px(ctx, dx + 1, dy + 8, 14, 1, '#4d5666');       // taut shaded lower fold
-    // dark sheltered interior underneath the tarp
-    px(ctx, dx + 1, dy + 9, 3, 3, '#4d5666');
-    px(ctx, dx + 12, dy + 9, 3, 3, '#4d5666');
-    px(ctx, dx + 4, dy + 9, 8, 5, '#343b47');        // underside shadow / interior
-    px(ctx, dx + 1, dy + 12, 2, 3, '#343b47');
-    px(ctx, dx + 13, dy + 12, 2, 3, '#343b47');
-    // subtle rolled sleeping mat on the interior floor
-    px(ctx, dx + 4, dy + 13, 7, 2, '#b45a24');
-    px(ctx, dx + 4, dy + 13, 7, 1, '#d98a4a');
-    // small hanging amber camp lantern under the ridge, gentle flicker
-    var flick = 0.7 + 0.3 * Math.sin(tt * 9.3 + dx * 0.3) * Math.sin(tt * 3.7);
-    ctx.fillStyle = '#ffb347';
-    ctx.globalAlpha = 0.18 + 0.25 * flick;
-    ctx.fillRect(dx + 5, dy + 8, 6, 6);
+    var r, inset, wdt;
+    for (r = 0; r <= 13; r++) {
+      inset = 7 - Math.floor(r * 0.5);
+      wdt = 16 - inset * 2;
+      var rowY = dy + 2 + r;
+      px(ctx, dx + inset, rowY, wdt, 1, '#6e7887');                       // main gray body
+      var half = Math.floor(wdt / 2);
+      px(ctx, dx + inset, rowY, half, 1, '#8d97a6');                      // sunlit left slope
+      px(ctx, dx + inset + half, rowY, wdt - half, 1, '#505968');         // shaded right slope
+    }
+    px(ctx, dx + 7, dy + 2, 2, 1, '#b0b9c7');                              // 1px peak rim
+    for (r = 0; r <= 13; r++) {                                            // crisp edge rims
+      inset = 7 - Math.floor(r * 0.5);
+      px(ctx, dx + inset, dy + 2 + r, 1, 1, '#b0b9c7');
+      px(ctx, dx + 15 - inset, dy + 2 + r, 1, 1, '#b0b9c7');
+    }
+    px(ctx, dx + 1, dy + 15, 14, 1, '#505968');                            // tent base line
+    // dark open triangular doorway centered at the bottom-middle (dx+5..10, dy+8..14)
+    var doorW = [2, 2, 4, 4, 6, 6, 6];
+    for (r = 0; r < 7; r++) {
+      px(ctx, dx + 5 + (6 - doorW[r]) / 2, dy + 8 + r, doorW[r], 1, '#121620');
+    }
+    // soft warm candle glow around the doorway
+    var flick = 0.7 + 0.3 * Math.sin(tt * 10) * Math.sin(tt * 3.7 + dx * 0.3);
+    ctx.fillStyle = '#ff9e2c';
+    ctx.globalAlpha = 0.10 + 0.14 * flick;
+    ctx.fillRect(dx + 4, dy + 7, 8, 8);
     ctx.globalAlpha = 1;
-    px(ctx, dx + 7, dy + 8, 2, 1, P.harnessBlack);   // hanging cord
-    px(ctx, dx + 7, dy + 9, 2, 3, '#ffd98a');        // lantern body
-    px(ctx, dx + 7, dy + 9, 1, 1, '#fff3c4');
-    px(ctx, dx, dy + 15, 16, 1, P.rockDark);         // ground line
+    // candle right in the middle of the tent (dx+7..8)
+    px(ctx, dx + 7, dy + 11, 2, 4, '#f5eedc');                             // creamy white wax body 2x4
+    px(ctx, dx + 8, dy + 12, 1, 2, '#d8ceb8');                             // melted wax drip
+    px(ctx, dx + 7, dy + 11, 1, 1, '#ffffff');                             // wax highlight
+    px(ctx, dx + 7, dy + 10, 1, 1, '#121620');                             // tiny dark wick
+    // flickering golden-orange flame, swaying 1px with Math.sin(time * 10)
+    var sway = Math.round(Math.sin(tt * 10));
+    var flameX = dx + 7 + sway;
+    px(ctx, flameX, dy + 8, 2, 2, '#ff9e2c');                              // outer flame
+    px(ctx, flameX, dy + 9, 1, 1, '#fff3a1');                              // bright inner core
+    px(ctx, dx, dy + 15, 16, 1, P.rockDark);                               // ground line
   }
 
   function drawTile(ctx, world, col, row, dx, dy, time) {
@@ -252,7 +279,7 @@
         paintRub(ctx, dx, dy, col, row, !upSolid || !leftSolid, !upSolid);
         break;
       case TILE.WATER:
-        paintWater(ctx, dx, dy, timeSec * 0.35 + col * 0.3, col);
+        paintWater(ctx, dx, dy, timeSec * 0.35 + col * 0.3, col, row, world);
         break;
       case TILE.WATERFALL:
         paintWaterfall(ctx, dx, dy, (timeSec * 0.9 + row * 0.25) % 1, row);
@@ -364,6 +391,18 @@
       arm(-2, -11, -4, -18);
       leg(-2, -3 + tSwing, -2, -4 + tSwing, 1);     // dangling legs, swing when moving
       leg(2, 3 - tSwing, -2, 4 - tSwing, 0);
+    } else if (st === STATE.BOAT) {
+      // seated in the inflatable boat: bent seated legs, both hands on a
+      // double-ended paddle rowing smoothly with animTimer
+      var bStroke = Math.sin((opts.animTimer || 0) * 6);
+      var dip = Math.round(bStroke * 2);
+      px(ctx, -3, -6, 6, 3, P.suitDark);              // seated hips/thighs
+      leg(-2, 3, -3, 6, -2); leg(2, 4, -2, 7, -1);    // bent knees forward in boat
+      arm(2, -11, 6, -8 + dip);                        // hands gripping the paddle shaft
+      arm(-2, -11, 5, -5 - dip);
+      line(ctx, 7, -9 + dip, -4, -3 - dip, '#9aa5b5', 2);   // paddle shaft
+      px(ctx, 7, -10 + dip, 3, 3, '#4de1d6');         // front blade dipping into water
+      px(ctx, -5, -4 - dip, 3, 3, '#4de1d6');         // rear blade
     } else if (st === STATE.FALLING) {
       var fl = Math.sin(t * 22) > 0 ? 2 : -1;
       arm(-2, -11, -6, -16 + fl); arm(2, -11, 6, -13 - fl);
@@ -538,12 +577,59 @@
     }
   }
 
+  function drawBoat(ctx, boat, occupied, time) {
+    if (!boat) return;
+    var tt = time || 0;
+    var bob = Math.round(Math.sin(tt * 2.6) * 0.8);
+    var bx = Math.round(boat.x) - 13;                 // 26px wide, centered at boat.x
+    var surfY = Math.round(typeof boat.surfaceY === 'number' ? boat.surfaceY : boat.y);
+    var topY = surfY - 8 + bob;
+    var facing = boat.facing === -1 ? -1 : 1;
+    // animated white water ripples beneath the hull (drawn first, behind boat)
+    var ripOff = Math.round(Math.sin(tt * 3.1) * 2);
+    for (var i = 0; i < 4; i++) {
+      px(ctx, bx + 1 + i * 6 + ripOff, surfY + 2 + bob + (i % 2), 4, 1, '#8ee6f5');
+    }
+    px(ctx, bx - 2 + ripOff, surfY + 3 + bob, 3, 1, '#8ee6f5');
+    px(ctx, bx + 24 - ripOff, surfY + 3 + bob, 3, 1, '#8ee6f5');
+    // inflatable pontoon hull: expedition yellow-orange tubes, gray interior
+    px(ctx, bx + 2, topY, 22, 2, '#e8a838');           // upper tubes
+    px(ctx, bx + 2, topY, 22, 1, '#ffd275');           // top tube specular highlight
+    px(ctx, bx, topY + 2, 26, 3, '#e8a838');           // main pontoon tube
+    px(ctx, bx, topY + 5, 26, 2, '#b8761d');           // shaded underside
+    px(ctx, bx + 2, topY + 7, 22, 1, '#2a3140');       // dark rubber rub-strake
+    px(ctx, bx + 5, topY + 2, 16, 3, '#424d61');       // interior floor
+    px(ctx, bx + 5, topY + 2, 16, 1, '#5a6779');
+    px(ctx, bx, topY + 2, 4, 5, '#b8761d');            // bow/stern shading
+    px(ctx, bx + 22, topY + 2, 4, 5, '#b8761d');
+    px(ctx, bx + 1, topY + 2, 2, 1, '#ffd275');
+    px(ctx, bx + 23, topY + 2, 2, 1, '#ffd275');
+    // segmentation seams on the inflatable tubes
+    px(ctx, bx + 8, topY + 2, 1, 5, '#b8761d');
+    px(ctx, bx + 13, topY + 2, 1, 5, '#b8761d');
+    px(ctx, bx + 18, topY + 2, 1, 5, '#b8761d');
+    if (occupied) {
+      // double-ended paddle dipping into the water, animated stroke
+      var stroke = Math.sin(tt * 4.2);
+      var dipY = Math.round(stroke * 2);
+      var handX = bx + 13 + facing * 2;
+      var bladeX = handX + facing * 11;
+      line(ctx, handX - facing * 6, topY - 3 - dipY, bladeX, surfY + 2 + bob - dipY, '#9aa5b5', 2);
+      px(ctx, bladeX - 1, surfY + 1 + bob - dipY, 3, 3, '#4de1d6');  // blade in the water
+      px(ctx, handX - facing * 7, topY - 4 - dipY, 3, 2, '#4de1d6'); // rear blade raised
+      px(ctx, bladeX - 2, surfY + 3 + bob - dipY, 5, 1, '#8ee6f5');  // splash ripple at blade
+    }
+  }
+
   CaveSRT.PixelArt = {
     init: init,
     drawTile: drawTile,
     drawCaver: drawCaver,
     drawAnchor: drawAnchor,
     drawSurveyStation: drawSurveyStation,
+    drawBoat: drawBoat,
+    paintBivouac: paintBivouac,
+    paintWater: paintWater,
     _cache: null
   };
   CaveSRT.PixelArt._cache = _cache;

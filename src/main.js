@@ -2,8 +2,8 @@
  * DERİN KUYU — Bootstrap, keyboard input & fixed-timestep main loop.
  * Attaches `window.CaveSRT.Main` and exposes `window.CaveSRT.game`.
  * Input fields below match SRTPhysics.normalizeInput exactly:
- * left/right/up/down/jump/shift/crawl (held) and jumpPressed/interactPressed/
- * ropePressed/modeSwitchPressed/lampPressed/crawlPressed/step1Pressed/
+ * left/right/up/down/jump/shift (held) and jumpPressed/interactPressed/
+ * ropePressed/modeSwitchPressed/lampPressed/step1Pressed/
  * step2Pressed/step3Pressed/step4Pressed/step5Pressed/escapePressed (single-frame edges).
  */
 (function () {
@@ -26,7 +26,7 @@
   var NAV_KEYS = {
     ArrowLeft: true, ArrowRight: true, ArrowUp: true, ArrowDown: true,
     Space: true, KeyA: true, KeyD: true, KeyW: true, KeyS: true,
-    KeyC: true, KeyR: true, KeyQ: true, KeyE: true, KeyF: true,
+    KeyR: true, KeyQ: true, KeyE: true, KeyF: true,
     Digit1: true, Digit2: true, Digit3: true, Digit4: true, Digit5: true,
     Numpad1: true, Numpad2: true, Numpad3: true, Numpad4: true, Numpad5: true,
     KeyH: true, KeyM: true, KeyN: true, Escape: true,
@@ -65,6 +65,13 @@
   function restart() {
     var keepAssist = player ? !!player.assistMode : true;
     world = CaveSRT.CaveData.buildCave();
+    if (world && world.boats) {
+      for (var bi = 0; bi < world.boats.length; bi++) {
+        var b = world.boats[bi];
+        if (typeof b.spawnX === 'number') b.x = b.spawnX;
+        if (typeof b.spawnY === 'number') b.y = b.spawnY;
+      }
+    }
     player = CaveSRT.SRTPhysics.createPlayer(world);
     player.assistMode = keepAssist;
     wasInWaterfall = false;
@@ -100,13 +107,11 @@
       down: !!(held.ArrowDown || held.KeyS),
       jump: !!held.Space,
       shift: !!(held.ShiftLeft || held.ShiftRight),
-      crawl: !!held.KeyC,
       jumpPressed: !!p.Space,
       interactPressed: !!p.KeyE,
       ropePressed: !!p.KeyR,
       modeSwitchPressed: !!p.KeyQ,
       lampPressed: !!p.KeyF,
-      crawlPressed: !!p.KeyC,
       step1Pressed: !!(p.Digit1 || p.Numpad1),
       step2Pressed: !!(p.Digit2 || p.Numpad2),
       step3Pressed: !!(p.Digit3 || p.Numpad3),

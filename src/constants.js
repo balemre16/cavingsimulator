@@ -22,6 +22,7 @@
     FROG_CLIMB_SPEED: 44,
     FROG_PUMP_BOOST: 34,
     TRAVERSE_SPEED: 48,
+    BOAT_SPEED: 54,
     SWING_FORCE: 130,
     PLAYER_W: 10,
     PLAYER_H: 15,
@@ -60,8 +61,9 @@
     GROUND: 'GROUND',                 // Walking / standing / jumping on cave floor
     CRAWL: 'CRAWL',                   // Crawling through tight 1-tile squeeze passages
     RAPPEL_STOP: 'RAPPEL_STOP',       // Descending on SRT rope with Stop desandör
-    ASCEND_FROG: 'ASCEND_FROG',       // Ascending on SRT rope with Frog system (Croll + el cumarı)
+    ASCEND_FROG: 'ASCEND_FROG',       // Ascending on SRT rope with Cumar system (Croll + el cumarı)
     TRAVERSE: 'TRAVERSE',             // Moving horizontally on a Takılgeç with uzun + kısa göbek bağları
+    BOAT: 'BOAT',                     // Paddling inflatable cave boat across long underground water
     MANEUVER: 'MANEUVER',             // Executing step-by-step SRT maneuver
     FALLING: 'FALLING'                // Unsecured airborne fall (checked for impact or safety catch)
   };
@@ -80,8 +82,9 @@
       GROUND: 'Yürüyüş',
       CRAWL: 'Sürünme (Dar Geçit)',
       RAPPEL_STOP: 'SRT İniş (Desandör)',
-      ASCEND_FROG: 'SRT Tırmanış (Frog)',
+      ASCEND_FROG: 'SRT Tırmanış (Cumar)',
       TRAVERSE: 'Takılgeç (Yatay Hat)',
+      BOAT: 'Bot (Sulu Geçiş)',
       MANEUVER: 'SRT İstasyon Geçişi',
       FALLING: 'Serbest Düşüş!'
     },

@@ -571,16 +571,25 @@
     if (interactable.kind === 'survey') return '[E] Ölçüm Yap';
     if (interactable.kind === 'anchor') return '[E] Y-Belay Kur';
     if (interactable.kind === 'camp') return '[E] Kampta Dinlen (Pil Yenile)';
+    if (interactable.kind === 'boat') return '[E] Şişme Bota Bin';
     if (interactable.kind === 'traverse') return '[R] Takılgeçe Bağlan';
     if (interactable.kind === 'rope') return '[R] İpe Bağlan';
     return '[E] Etkileşim';
   }
 
   function drawInteractTag(c, world, player, playerPos) {
-    if (!player.nearbyInteractable || player.state === STATE.MANEUVER ||
-        player.state === STATE.RAPPEL_STOP || player.state === STATE.ASCEND_FROG) return;
+    if (!player.nearbyInteractable || player.state === STATE.MANEUVER) return;
+    // On a vertical rope, still show the Takılgeç entry tag near a traverse.
+    if ((player.state === STATE.RAPPEL_STOP || player.state === STATE.ASCEND_FROG) &&
+        !(player.nearbyInteractable.kind === 'traverse')) return;
+    // In the boat, suppress the duplicate tag except the shore-exit hint.
+    if (player.state === STATE.BOAT) {
+      var boatText = defaultTagText(player.nearbyInteractable);
+      if (!(player.nearbyInteractable.kind === 'boat' && boatText.indexOf('Bottan İn') >= 0)) return;
+    }
     if (player.state === STATE.TRAVERSE &&
-        !(player.nearbyInteractable && player.nearbyInteractable.kind === 'rope')) return;
+        !(player.nearbyInteractable &&
+          (player.nearbyInteractable.kind === 'rope' || player.nearbyInteractable.kind === 'anchor'))) return;
     var pos = interactableWorldPos(world, player, playerPos);
     if (!pos) return;
     var text = defaultTagText(player.nearbyInteractable);
@@ -695,6 +704,18 @@
     for (var ci = 0; ci < camps.length; ci++) {
       var cp = toMap(camps[ci].x, camps[ci].y);
       c.fillRect(Math.round(cp.x) - 1, Math.round(cp.y) - 1, 2, 2);
+    }
+    // Inflatable boats: soft cyan/amber marks.
+    var boatsM = world.boats || [];
+    for (var bmi = 0; bmi < boatsM.length; bmi++) {
+      var bmy = (typeof boatsM[bmi].surfaceY === 'number') ? boatsM[bmi].surfaceY : boatsM[bmi].y;
+      var bmx2 = (typeof boatsM[bmi].x === 'number') ? boatsM[bmi].x : boatsM[bmi].spawnX;
+      if (typeof bmx2 !== 'number' || typeof bmy !== 'number') continue;
+      var bmp = toMap(bmx2, bmy);
+      c.fillStyle = '#f5b942';
+      c.fillRect(Math.round(bmp.x) - 2, Math.round(bmp.y) - 1, 4, 2);
+      c.fillStyle = '#84e3f2';
+      c.fillRect(Math.round(bmp.x) - 2, Math.round(bmp.y) - 1, 4, 1);
     }
     // Blinking yellow player dot.
     if (Math.sin(time * 5) > -0.4) {
@@ -811,6 +832,18 @@
       mc.closePath();
       mc.fill();
     }
+    // Inflatable boats: soft cyan/amber marks on the full map.
+    var boatsF = world.boats || [];
+    for (var bfi = 0; bfi < boatsF.length; bfi++) {
+      var bfy = (typeof boatsF[bfi].surfaceY === 'number') ? boatsF[bfi].surfaceY : boatsF[bfi].y;
+      var bfx = (typeof boatsF[bfi].x === 'number') ? boatsF[bfi].x : boatsF[bfi].spawnX;
+      if (typeof bfx !== 'number' || typeof bfy !== 'number') continue;
+      var bfp = toPx(bfx, bfy);
+      mc.fillStyle = '#f5b942';
+      mc.fillRect(Math.round(bfp.x) - 5, Math.round(bfp.y) - 2, 10, 5);
+      mc.fillStyle = '#84e3f2';
+      mc.fillRect(Math.round(bfp.x) - 5, Math.round(bfp.y) - 2, 10, 2);
+    }
     // Zone names.
     var zones = world.zones || [];
     mc.font = '8px monospace';
@@ -876,6 +909,17 @@
     }
     drawRopes(ctx, world, player, playerPos, t);
     drawTraverses(ctx, world, player, playerPos, t);
+    if (PixelArt && PixelArt.drawBoat && world.boats) {
+      for (var bi2 = 0; bi2 < world.boats.length; bi2++) {
+        var boat = world.boats[bi2];
+        var bxp = (typeof boat.x === 'number') ? boat.x : boat.spawnX;
+        var byp = (typeof boat.surfaceY === 'number') ? boat.surfaceY : boat.y;
+        if (typeof bxp !== 'number' || typeof byp !== 'number') continue;
+        if (bxp < camera.x - 60 || bxp > camera.x + VIEW_W + 60 ||
+            byp < camera.y - 60 || byp > camera.y + VIEW_H + 60) continue;
+        PixelArt.drawBoat(ctx, boat, player.boatId === boat.id, t);
+      }
+    }
     if (PixelArt && PixelArt.drawSurveyStation) {
       var surveys = world.surveys || [];
       for (var si = 0; si < surveys.length; si++) {

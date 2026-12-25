@@ -43,11 +43,11 @@
           <button id="btn-close-guide" class="pixel-btn guide-close" title="Rehberi gizle" aria-label="Rehberi gizle">&times;</button>
         </div>
         <ul class="guide-steps">
-          <li class="guide-step" data-guide-step="0"><span class="guide-mark">[ ]</span> Dar geçitte sürün (C)</li>
+          <li class="guide-step" data-guide-step="0"><span class="guide-mark">[ ]</span> Dar geçitte sürün (S)</li>
           <li class="guide-step" data-guide-step="1"><span class="guide-mark">[ ]</span> İlk ölçüm noktasını tara (E)</li>
           <li class="guide-step" data-guide-step="2"><span class="guide-mark">[ ]</span> İpe bağlan (R) ve Desandör ile in (S)</li>
           <li class="guide-step" data-guide-step="3"><span class="guide-mark">[ ]</span> Ara istasyondan geç (1-5 / E)</li>
-          <li class="guide-step" data-guide-step="4"><span class="guide-mark">[ ]</span> Frog tırmanışa geç (Q + W)</li>
+          <li class="guide-step" data-guide-step="4"><span class="guide-mark">[ ]</span> Cumar tırmanışa geç (Q + W)</li>
         </ul>
         <div id="guide-complete" class="guide-complete hidden">
           <div>İlk keşif eğitimi tamamlandı!</div>
@@ -72,7 +72,8 @@
             <div class="gear-strip" aria-label="SRT ekipmanları">
               <span class="gear-pill">Kask &amp; Lamba</span>
               <span class="gear-pill">Desandör İniş</span>
-              <span class="gear-pill">Frog: Croll+El Cumarı</span>
+              <span class="gear-pill">Cumar: Croll+El Cumarı</span>
+              <span class="gear-pill">Şişme Bot (Sulu Geçiş)</span>
               <span class="gear-pill">Göbek Bağı</span>
               <span class="gear-pill">DistoX Ölçüm</span>
             </div>
@@ -81,7 +82,7 @@
                 <div class="walk-num">1</div>
                 <div>
                   <strong>Keşfet &amp; Sürün</strong>
-                  <p><kbd>A</kbd>/<kbd>D</kbd> ile mağarada yürü, dar tavanlı geçitlerde <kbd>C</kbd> ile sürün, <kbd>E</kbd> ile ölçüm noktalarını tara.</p>
+                  <p><kbd>A</kbd>/<kbd>D</kbd> ile mağarada yürü, dar tavanlı geçitlerde <kbd>S</kbd> basılı tutarak eğil ve sürün, <kbd>E</kbd> ile ölçüm noktalarını tara.</p>
                 </div>
               </div>
               <div class="walk-step">
@@ -101,8 +102,8 @@
               <div class="walk-step">
                 <div class="walk-num">4</div>
                 <div>
-                  <strong>Yukarı Çık (Frog) &amp; Sarkaç</strong>
-                  <p>İpteyken <kbd>Q</kbd> ile Frog tırmanışa geç, <kbd>W</kbd> + <kbd>Space</kbd> ile tırman; <kbd>A</kbd>/<kbd>D</kbd> ile sarkaç yap.</p>
+                  <strong>Yukarı Çık (Cumar) &amp; Sarkaç</strong>
+                  <p>İpteyken <kbd>Q</kbd> ile Desandör ↔ Cumar geçişi yap, <kbd>W</kbd> + <kbd>Space</kbd> (Cumar pompası) ile tırman; <kbd>A</kbd>/<kbd>D</kbd> ile sarkaç yap.</p>
                 </div>
               </div>
             </div>
@@ -110,18 +111,20 @@
           <div id="panel-controls" class="start-panel hidden" role="tabpanel">
             <div class="controls-grid">
               <div><kbd>A</kbd> / <kbd>D</kbd> Yürü &amp; İpte Sarkaç</div>
-              <div><kbd>W</kbd> / <kbd>S</kbd> Tırman (Frog) / İn (Desandör)</div>
-              <div><kbd>Space</kbd> Zıpla / Frog Pompası</div>
-              <div><kbd>C</kbd> Dar Geçitte Sürün (Crawl)</div>
-              <div><kbd>R</kbd> İpe Bağlan / İpten Çık</div>
-              <div><kbd>Q</kbd> İniş (Desandör) ↔ Tırmanış (Frog)</div>
+              <div><kbd>W</kbd> / <kbd>S</kbd> Tırman (Cumar) / İn (Desandör)</div>
+              <div><kbd>Space</kbd> Zıpla / Cumar Pompası</div>
+              <div><kbd>S</kbd> Yerde Eğil / Dar Geçitte Sürün (basılı tut)</div>
+              <div><kbd>R</kbd> İpe / Takılgeçe Bağlan &amp; Çık</div>
+              <div><kbd>Q</kbd> İniş (Desandör) ↔ Tırmanış (Cumar)</div>
               <div><kbd>E</kbd> İstasyon / Göbek Bağı / Ölçüm</div>
               <div><kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> SRT Geçiş Adımları</div>
               <div><kbd>F</kbd> Kafa Lambası (Düşük/Yüksek/Spot)</div>
               <div><kbd>M</kbd> Mağara Haritası &nbsp;|&nbsp; <kbd>H</kbd> El Kitabı</div>
             </div>
             <div class="start-tips">
-              <p>İpucu: Bivak kampında <kbd>E</kbd> ile pil/enerji doldur.</p>
+              <p>İpucu: Üçgen Gri Çadır (Mumlu Kamp) olanında <kbd>E</kbd> ile pil/enerji doldur.</p>
+              <p>İpucu: Kısa sığ sularda yürüyerek geç; uzun yeraltı göllerinde kıyıdaki şişme bota <kbd>E</kbd> ile binip <kbd>A</kbd>/<kbd>D</kbd> ile kürek çek.</p>
+              <p>İpucu: Takılgeç ↔ dikey hat geçişi: önce uzun ve kısa göbek bağlarını bağla, sonra desandörden çık; ara loopları el cumarıyla geç.</p>
               <p>İpucu: <kbd>H</kbd> ile SRT El Kitabını istediğin zaman aç.</p>
             </div>
           </div>
@@ -156,8 +159,9 @@
             <span><i class="dot dot-rope"></i> SRT İpi</span>
             <span><i class="dot dot-anchor"></i> İstasyon / Rebelay</span>
             <span><i class="dot dot-survey"></i> Ölçüm Noktası</span>
-            <span><i class="dot dot-camp"></i> Kamp (Gri Tarp / Pil)</span>
+            <span><i class="dot dot-camp"></i> Üçgen Gri Çadır (Mumlu Kamp)</span>
             <span><i class="dot dot-rope"></i> Takılgeç</span>
+            <span><i class="dot dot-survey"></i> Şişme Bot (Sulu Geçiş)</span>
           </div>
         </div>
       </div>

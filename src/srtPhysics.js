@@ -1,5 +1,5 @@
 /**
- * Core SRT physics: ground/crawl movement, Stop rappel, Frog ascent,
+ * Core SRT physics: ground/crawl movement, Stop rappel, Cumar ascent,
  * pendulum swing, and step-by-step SRT maneuvers (rebelay/deviation/knot/Y-Belay).
  * Player x/y is the top-left of the AABB; getPlayerWorldPos returns its center.
  */
@@ -197,6 +197,50 @@ function closestOnTraverses(world, px, py) {
   return best;
 }
 
+function isDeepWaterAtPixel(world, px, py) {
+  var CD = CaveSRT.CaveData;
+  if (CD && typeof CD.isDeepWaterAtPixel === 'function') {
+    try { return !!CD.isDeepWaterAtPixel(world, px, py); } catch (e) { /* fallback below */ }
+  }
+  var ts = tileSize(world);
+  var col = Math.floor(px / ts), row = Math.floor(py / ts);
+  if (getTile(world, col, row) !== TILE.WATER) return false;
+  var lo = col, hi = col;
+  while (getTile(world, lo - 1, row) === TILE.WATER) lo--;
+  while (getTile(world, hi + 1, row) === TILE.WATER) hi++;
+  return (hi - lo + 1) >= 6;
+}
+
+function waterSurfaceAt(world, px, py) {
+  var ts = tileSize(world);
+  var row = Math.floor(py / ts);
+  var guard = 0;
+  while (row > 0 && guard++ < 40 && getTile(world, Math.floor(px / ts), row - 1) === TILE.WATER) row--;
+  return row * ts;
+}
+
+function findBoatById(world, boatId) {
+  if (!world || !world.boats || boatId == null) return null;
+  for (var i = 0; i < world.boats.length; i++) {
+    if (world.boats[i].id === boatId) return world.boats[i];
+  }
+  return null;
+}
+
+function findBoatNear(world, player, maxD) {
+  if (!world || !world.boats) return null;
+  var c = playerCenter(player), best = null, bd = maxD;
+  for (var i = 0; i < world.boats.length; i++) {
+    var b = world.boats[i];
+    var bx = (typeof b.x === 'number') ? b.x : b.spawnX;
+    var by = (typeof b.surfaceY === 'number') ? b.surfaceY : b.y;
+    if (typeof bx !== 'number' || typeof by !== 'number') continue;
+    var d = dist(c.x, c.y, bx, by);
+    if (d <= bd) { bd = d; best = b; }
+  }
+  return best;
+}
+
 function syncPlayerToTraverse(world, player) {
   var tr = findTraverse(world, player.traverseId);
   if (!tr) return null;
@@ -237,6 +281,7 @@ function syncPlayerToRope(world, player) {
       assistMode: true,
       ropeId: null, segIndex: 0, ropeT: 0,
       traverseId: null, traverseSegIndex: 0, traverseT: 0,
+      boatId: null, deepWaterToastTimer: 0,
       batteryWarn35: false, batteryWarn15: false,
       swingAngle: 0, swingVel: 0, pendulumX: 0, pendulumY: 0,
       cowstailAnchorId: null,
@@ -264,6 +309,7 @@ function syncPlayerToRope(world, player) {
     player.vx = 0; player.vy = 0;
     player.ropeId = null; player.segIndex = 0; player.ropeT = 0;
     player.traverseId = null; player.traverseSegIndex = 0; player.traverseT = 0;
+    player.boatId = null;
     player.swingAngle = 0; player.swingVel = 0;
     player.pendulumX = 0; player.pendulumY = 0;
     player.cowstailAnchorId = null; player.activeManeuver = null;
@@ -374,8 +420,26 @@ function syncPlayerToRope(world, player) {
         title: 'Yönlendirici (Deviation)',
         labels: [
           'Uzun göbek bağıyla yönlendiriciyi sabitle',
-          'Karabina/perlonu sistemin diğer tarafına aktar',
+          'Karabin/perlonu sistemin diğer tarafına aktar',
           'İpi şelaleden uzaklaştır ve devam et'
+        ]
+      };
+    }
+    if (type === 'enter_traverse') {
+      return {
+        title: 'Dikey İpten Takılgeçe Geçiş',
+        labels: [
+          'Uzun ve kısa göbek bağlarını takılgeçe bağla',
+          'Desandörden çık ve takılgeçte ilerlemeye başla'
+        ]
+      };
+    }
+    if (type === 'exit_traverse_to_rope') {
+      return {
+        title: 'Takılgeçten Dikey İpe Geçiş',
+        labels: [
+          'Desandörü dikey ipe bağla ve kilitle',
+          'Uzun ve kısa göbek bağlarını takılgeçten al, dikey hatta devam et'
         ]
       };
     }
@@ -418,6 +482,8 @@ function syncPlayerToRope(world, player) {
       fromTraverseSegIndex: player.traverseSegIndex || 0,
       fromTraverseT: player.traverseT || 0,
       traverseId: opts.traverseId || null,
+      traverseSegIndex: (typeof opts.traverseSegIndex === 'number') ? opts.traverseSegIndex : opts.targetSegIndex,
+      traverseT: (typeof opts.traverseT === 'number') ? opts.traverseT : opts.targetT,
       safeX: player.x,
       safeY: player.y,
       prevState: opts.prevState
@@ -432,6 +498,12 @@ function syncPlayerToRope(world, player) {
       player.swingAngle = 0;
       player.swingVel = 0;
     } else if (opts.type === 'traverse_loop') {
+      if (opts.traverseId != null) player.traverseId = opts.traverseId;
+    } else if (opts.type === 'enter_traverse') {
+      // Stay on the desandör rope until step 2 completes the transfer.
+      if (opts.ropeId != null) { player.ropeId = opts.ropeId; syncPlayerToRope(world, player); }
+    } else if (opts.type === 'exit_traverse_to_rope') {
+      // Stay on the Takılgeç until step 2 completes the transfer to the rope.
       if (opts.traverseId != null) player.traverseId = opts.traverseId;
     } else if (opts.ropeId != null) {
       player.ropeId = opts.ropeId;
@@ -468,6 +540,29 @@ function syncPlayerToRope(world, player) {
       player.state = STATE.RAPPEL_STOP;
       syncPlayerToRope(world, player);
       toast(player, 'Y-Belay kuruldu! İpe bağlandın — S ile inişe devam edebilirsin.');
+    } else if (m.type === 'enter_traverse') {
+      player.traverseId = m.traverseId || player.traverseId;
+      player.traverseSegIndex = (typeof m.traverseSegIndex === 'number') ? m.traverseSegIndex : m.targetSegIndex;
+      player.traverseT = (typeof m.traverseT === 'number') ? m.traverseT : m.targetT;
+      player.ropeId = null;
+      player.cowstailAnchorId = null;
+      player.stats.maneuversCompleted++;
+      player.state = STATE.TRAVERSE;
+      player.vx = 0; player.vy = 0; player.onGround = false;
+      syncPlayerToTraverse(world, player);
+      toast(player, 'Takılgeçe geçildi — A/D ile ilerle, ara spitlerde el cumarıyla loop geç!');
+    } else if (m.type === 'exit_traverse_to_rope') {
+      player.ropeId = m.ropeId;
+      player.segIndex = m.targetSegIndex;
+      player.ropeT = m.targetT;
+      player.traverseId = null;
+      player.cowstailAnchorId = null;
+      player.stats.maneuversCompleted++;
+      player.state = STATE.RAPPEL_STOP;
+      player.swingAngle = 0; player.swingVel = 0;
+      player.vx = 0; player.vy = 0; player.onGround = false;
+      syncPlayerToRope(world, player);
+      toast(player, "Dikey hatta geçildi (Desandör) — S ile inebilir veya Q ile Cumar'a geçebilirsin.");
     } else if (m.type === 'traverse_loop') {
       player.traverseId = m.traverseId || player.traverseId;
       player.traverseSegIndex = m.targetSegIndex;
@@ -494,8 +589,10 @@ function syncPlayerToRope(world, player) {
 
     player.cowstailAnchorId = null;
     player.activeManeuver = null;
-    if (m.type === 'rig_yhang') {
-      player.state = STATE.RAPPEL_STOP; // already attached at top of new rope
+    if (m.type === 'rig_yhang' || m.type === 'exit_traverse_to_rope') {
+      player.state = STATE.RAPPEL_STOP; // already attached to the vertical rope
+    } else if (m.type === 'enter_traverse') {
+      player.state = STATE.TRAVERSE;
     } else {
       player.state = m.prevState || STATE.RAPPEL_STOP;
     }
@@ -508,16 +605,33 @@ function syncPlayerToRope(world, player) {
     player.cowstailAnchorId = null;
     player.activeManeuver = null;
     if (m.type === 'rig_yhang') {
-      if (typeof m.safeX === 'number') player.x = m.safeX;
-      if (typeof m.safeY === 'number') player.y = m.safeY;
-      player.ropeId = null;
-      player.state = STATE.GROUND;
-    } else if (m.type === 'traverse_loop') {
+      if (m.prevState === STATE.TRAVERSE && m.traverseId) {
+        player.traverseId = m.traverseId;
+        player.traverseSegIndex = m.fromTraverseSegIndex;
+        player.traverseT = m.fromTraverseT;
+        player.ropeId = null;
+        player.state = STATE.TRAVERSE;
+        syncPlayerToTraverse(world, player);
+      } else {
+        if (typeof m.safeX === 'number') player.x = m.safeX;
+        if (typeof m.safeY === 'number') player.y = m.safeY;
+        player.ropeId = null;
+        player.state = STATE.GROUND;
+      }
+    } else if (m.type === 'traverse_loop' || m.type === 'exit_traverse_to_rope') {
       player.traverseId = m.traverseId || player.traverseId;
       player.traverseSegIndex = m.fromTraverseSegIndex;
       player.traverseT = m.fromTraverseT;
+      player.ropeId = null;
       player.state = STATE.TRAVERSE;
       syncPlayerToTraverse(world, player);
+    } else if (m.type === 'enter_traverse') {
+      player.segIndex = m.fromSegIndex;
+      player.ropeT = m.fromT;
+      player.ropeId = m.ropeId || player.ropeId;
+      player.traverseId = null;
+      player.state = m.prevState || STATE.RAPPEL_STOP;
+      syncPlayerToRope(world, player);
     } else {
       player.segIndex = m.fromSegIndex;
       player.ropeT = m.fromT;
@@ -535,7 +649,7 @@ function syncPlayerToRope(world, player) {
     player.swingVel *= 0.92;
     player.swingAngle += player.swingVel * 0.016;
     player.swingAngle *= 0.98;
-    if (m.type === 'traverse_loop') syncPlayerToTraverse(world, player);
+    if (m.type === 'traverse_loop' || m.type === 'exit_traverse_to_rope') syncPlayerToTraverse(world, player);
     else if (m.type !== 'rig_yhang') syncPlayerToRope(world, player);
 
     var esc = input.escapePressed || input.escape;
@@ -663,8 +777,8 @@ function syncPlayerToRope(world, player) {
     var hit = closestOnRopes(world, c.x, c.y, true);
     if (!hit) return false;
     var head = hit.rope.anchors[0];
-    var nearHead = dist(c.x, c.y, head.x, head.y) <= 22;
-    if (hit.d > 22 && !nearHead) return false;
+    var nearHead = dist(c.x, c.y, head.x, head.y) <= 34;
+    if (hit.d > 34 && !nearHead) return false;
 
     player.ropeId = hit.rope.id;
     player.segIndex = hit.segIndex;
@@ -682,7 +796,7 @@ function syncPlayerToRope(world, player) {
     syncPlayerToRope(world, player);
     sfx('playCarabiner');
     if (player.state === STATE.ASCEND_FROG) sfx('playAscendClick');
-    toast(player, player.state === STATE.ASCEND_FROG ? 'Frog tırmanışına geçildi.' : 'İpe bağlandın: Desandör ile iniş (S: in, Q: Frog).');
+    toast(player, player.state === STATE.ASCEND_FROG ? 'Cumar tırmanışına geçildi.' : 'İpe bağlandın: Desandör ile iniş (S: in, Q: Cumar).');
     return true;
   }
 
@@ -750,7 +864,20 @@ function syncPlayerToRope(world, player) {
     player.checkpoint = { x: player.x, y: player.y };
     player.batteryWarn35 = false;
     player.batteryWarn15 = false;
-    toast(player, 'Kampta dinlenildi (Gergin Gri Tarp): piller %100 yenilendi, enerji doldu, ipler onarıldı!');
+    toast(player, 'Kampta dinlenildi (Üçgen Gri Çadır): piller %100 yenilendi, enerji doldu, ipler onarıldı!');
+  }
+
+  function boardBoat(world, player, boat) {
+    player.boatId = boat.id;
+    player.state = STATE.BOAT;
+    player.vx = 0; player.vy = 0; player.onGround = false;
+    if (typeof boat.surfaceY === 'number') {
+      player.x = boat.x - player.w / 2;
+      player.y = boat.surfaceY - player.h - 2;
+    }
+    sfx('playFootstep', true);
+    toast(player, 'Bota bindin! A/D ile kürek çek, karşı kıyıda E ile in.');
+    return true;
   }
 
   function groundInteract(world, player) {
@@ -758,6 +885,8 @@ function syncPlayerToRope(world, player) {
     if (survey) { scanSurvey(world, player, survey); return true; }
     var camp = findCampNear(world, player, 28);
     if (camp) { restAtCamp(world, player, camp); return true; }
+    var boat = findBoatNear(world, player, 44);
+    if (boat) { return boardBoat(world, player, boat); }
     var unrigged = findYHangNear(world, player, 32, false);
     if (unrigged) {
       var head = unrigged.anchors[0];
@@ -778,20 +907,26 @@ function syncPlayerToRope(world, player) {
   function updateGround(world, player, input, dt) {
     var crawling = (player.state === STATE.CRAWL);
     var inWaterNow = rectOverlapsTile(world, player.x, player.y, player.w, player.h, TILE.WATER);
+    var pc0 = playerCenter(player);
+    var deepWater = inWaterNow && isDeepWaterAtPixel(world, pc0.x, pc0.y);
+    if (typeof player.deepWaterToastTimer !== 'number') player.deepWaterToastTimer = 0;
+    player.deepWaterToastTimer -= dt;
+    if (deepWater && player.deepWaterToastTimer <= 0) {
+      toast(player, 'Burası derin sulu geçiş! Kıyıdaki şişme bota [E] ile binip kürek çekebilirsin.', 'warn');
+      player.deepWaterToastTimer = 6;
+    }
 
-    // Crawl toggle (feet-anchored; cannot stand under a solid ceiling).
-    if (input.crawlPressed) {
-      if (!crawling) {
-        enterCrawl(world, player);
-        crawling = true;
-        sfx('playFootstep', true);
-      } else if (tryStandUp(world, player)) {
+    // S (hold) = crouch/crawl on ground; release S to auto-stand when clear.
+    if (input.down && !crawling && (player.onGround || player.coyoteTimer > 0)) {
+      enterCrawl(world, player);
+      crawling = true;
+      sfx('playFootstep', true);
+    } else if (!input.down && crawling) {
+      if (tryStandUp(world, player)) {
         crawling = false;
         sfx('playCarabiner');
-      } else {
-        toast(player, 'Üstte kaya var! Geniş alanda sürünmeden çıkabilirsin.', 'warn');
-        sfx('playWarn');
       }
+      // Ceiling rock above: stay crouched; tryStandUp retries every frame.
     }
 
     if (input.interactPressed) {
@@ -804,7 +939,8 @@ function syncPlayerToRope(world, player) {
 
     // Horizontal movement.
     var speed = crawling ? CONFIG.CRAWL_SPEED : CONFIG.WALK_SPEED;
-    if (inWaterNow) speed *= 0.55;
+    if (deepWater) speed *= 0.35;
+    else if (inWaterNow) speed *= 0.85;
     var dir = 0;
     if (input.left) dir -= 1;
     if (input.right) dir += 1;
@@ -814,21 +950,27 @@ function syncPlayerToRope(world, player) {
     else if (targetVx < player.vx) player.vx = Math.max(targetVx, player.vx - accel * dt);
     if (dir !== 0) player.facing = dir;
 
-    // Gravity / swimming.
-    if (inWaterNow) {
+    // Gravity / swimming. Shallow puddles: walk through on the floor.
+    // Deep water: float safely near the surface, slow wade back to shore.
+    if (deepWater) {
       player.vy += CONFIG.GRAVITY * 0.22 * dt;
       player.vy *= Math.max(0, 1 - 2.4 * dt);
-      player.vy = clamp(player.vy, -120, 70);
+      player.vy = clamp(player.vy, -160, 45);
+      if (!player.onGround && player.vy > -40) {
+        var surfY = waterSurfaceAt(world, player.x + player.w / 2, player.y + player.h / 2);
+        var feetNow = player.y + player.h;
+        player.vy += clamp((surfY + 10 - feetNow) * 4, -220, 220) * dt;
+      }
     } else {
       player.vy += CONFIG.GRAVITY * dt;
       player.vy = Math.min(player.vy, CONFIG.MAX_FALL_SPEED);
     }
 
-    // Jumping (coyote time; swim stroke in water; no jump while crawling).
+    // Jumping (coyote time; strong shore-exit jump in deep water; no jump while crawling).
     var wasFalling = (player.state === STATE.FALLING);
-    if (!crawling && (input.jumpPressed || (input.jumpPressed && inWaterNow))) {
-      if (inWaterNow) {
-        player.vy = -105;
+    if (!crawling && input.jumpPressed) {
+      if (deepWater) {
+        player.vy = -148;
         sfx('playJump');
       } else if (player.onGround || player.coyoteTimer > 0) {
         player.vy = CONFIG.JUMP_SPEED;
@@ -866,11 +1008,11 @@ function syncPlayerToRope(world, player) {
       if (crawling) player.state = STATE.CRAWL;
     }
 
-    // Footstep audio cadence.
-    if (player.onGround && Math.abs(player.vx) > 5) {
+    // Footstep audio cadence (gentle splash while wading shallow water).
+    if ((player.onGround || deepWater) && Math.abs(player.vx) > 5) {
       player.stepTimer -= dt;
       if (player.stepTimer <= 0) {
-        sfx('playFootstep', crawling);
+        sfx('playFootstep', crawling || inWaterNow);
         player.stepTimer = crawling ? 0.36 : 0.24;
       }
     } else {
@@ -929,10 +1071,29 @@ function syncPlayerToRope(world, player) {
     player.coyoteTimer = 0;
   }
 
+  // Find a solid floor top with open standing space above it near (cx, cy).
+  function findFloorSpotNear(world, w, h, cx, cy, maxDownPx) {
+    var ts = tileSize(world);
+    var offsets = [0, -16, 16, -24, 24, -32, 32, -40, 40];
+    for (var oi = 0; oi < offsets.length; oi++) {
+      var candX = cx + offsets[oi] - w / 2;
+      var col = Math.floor((cx + offsets[oi]) / ts);
+      var rowTop = Math.floor(cy / ts) - 2;
+      var rowBot = Math.floor((cy + Math.max(0, maxDownPx)) / ts) + 1;
+      for (var row = rowTop; row <= rowBot; row++) {
+        if (!isSolidTileId(getTile(world, col, row))) continue;
+        var topY = row * ts;
+        var candY = topY - h;
+        if (!rectCollides(world, candX, candY, w, h)) return { x: candX, y: candY };
+      }
+    }
+    return null;
+  }
+
   function attachToTraverse(world, player, hit) {
     var c = playerCenter(player);
     var h = hit || closestOnTraverses(world, c.x, c.y);
-    if (!h || h.d > 28) return false;
+    if (!h || h.d > 34) return false;
     if (player.state === STATE.CRAWL || player.h <= CONFIG.PLAYER_CRAWL_H) {
       if (!tryStandUp(world, player)) return false;
     }
@@ -964,9 +1125,9 @@ function syncPlayerToRope(world, player) {
     var tr = findTraverse(world, player.traverseId);
     if (!tr) { player.traverseId = null; player.state = STATE.GROUND; return; }
 
-    if (input.ropePressed) {
+    if (input.ropePressed || input.interactPressed) {
       var c0 = playerCenter(player);
-      if (input.shift) {
+      if (input.ropePressed && input.shift) {
         var dirv = player.facing || 1;
         player.traverseId = null;
         player.vx = dirv * 95;
@@ -978,29 +1139,50 @@ function syncPlayerToRope(world, player) {
         sfx('playJump');
         return;
       }
+      // Takılgeç -> dikey hat: 2-step maneuver (R or E within 48px of a rigged rope).
       var rh = closestOnRopes(world, c0.x, c0.y, true);
-      if (rh && rh.d <= 30) {
-        player.ropeId = rh.rope.id;
-        player.segIndex = rh.segIndex;
-        player.ropeT = rh.t;
-        player.traverseId = null;
-        player.swingAngle = 0; player.swingVel = 0;
-        player.state = input.up ? STATE.ASCEND_FROG : STATE.RAPPEL_STOP;
-        player.vx = 0; player.vy = 0;
-        syncPlayerToRope(world, player);
-        sfx('playCarabiner');
-        toast(player, 'Dikey ipe bağlandın: S ile inebilir, Q ile Frog tırmanışa geçebilirsin.');
+      if (rh && rh.d <= 48) {
+        var anchorAtSeg = rh.rope.anchors[rh.segIndex];
+        startManeuver(world, player, {
+          type: 'exit_traverse_to_rope', ropeId: rh.rope.id,
+          anchorId: anchorAtSeg ? anchorAtSeg.id : null,
+          targetSegIndex: rh.segIndex, targetT: rh.t,
+          traverseId: tr.id, direction: 'down', prevState: STATE.TRAVERSE
+        });
+        toast(player, 'Dikey hatta geçiş: önce desandörü ipe bağla ve kilitle.');
         return;
       }
-      if (groundBelowWithin(world, player, 28) <= 28 || nearTraverseEnd(world, player, tr)) {
+      // Near an unrigged Y-Belay while on a traverse: E rigs it directly.
+      if (input.interactPressed) {
+        var unrigged = findYHangNear(world, player, 48, false);
+        if (unrigged) {
+          var uHead = unrigged.anchors[0];
+          startManeuver(world, player, {
+            type: 'rig_yhang', ropeId: unrigged.id, anchorId: uHead.id,
+            targetSegIndex: 0, targetT: 0, traverseId: tr.id,
+            direction: 'down', prevState: STATE.TRAVERSE
+          });
+          player.traverseId = null;
+          player.ropeId = null;
+          toast(player, 'Y-Belay kurulumu: istasyon adımlarını sırayla tamamla.');
+          return;
+        }
+      }
+      // Step off safely onto a solid ledge/balcony (R, near end or floor <=44px).
+      if (input.ropePressed &&
+          (nearTraverseEnd(world, player, tr) || groundBelowWithin(world, player, 44) <= 44)) {
+        var spot = findFloorSpotNear(world, player.w, player.h, c0.x, c0.y, 60);
         player.traverseId = null;
+        player.cowstailAnchorId = null;
+        if (spot) { player.x = spot.x; player.y = spot.y; }
         player.vx = 0; player.vy = 0;
         player.state = STATE.GROUND;
         player.onGround = false;
         sfx('playCarabiner');
+        toast(player, 'Takılgeçten sağlam zemine çıktın.');
         return;
       }
-      toast(player, 'Boşluktasın! Takılgeç ucuna veya sağlam balkona ulaş (ya da Shift+R ile atla).', 'warn');
+      toast(player, 'Boşluktasın! Takılgeç ucuna, sağlam balkona veya dikey ipe ulaş (R/E: dikey hat, Shift+R: atla).', 'warn');
       sfx('playWarn');
       return;
     }
@@ -1108,36 +1290,34 @@ function syncPlayerToRope(world, player) {
     var rope = findRope(world, player.ropeId);
     if (!rope) { player.ropeId = null; player.state = STATE.GROUND; return; }
 
-    // Transfer from vertical rope onto a nearby horizontal Takılgeç (E).
+    // Transfer from vertical rope onto a nearby horizontal Takılgeç (E, 2 steps).
     if (input.interactPressed) {
       var tc = playerCenter(player);
       var th = closestOnTraverses(world, tc.x, tc.y);
-      if (th && th.d <= 34) {
-        player.traverseId = th.traverse.id;
-        player.traverseSegIndex = th.segIndex;
-        player.traverseT = th.t;
-        player.ropeId = null;
-        player.cowstailAnchorId = null;
-        player.state = STATE.TRAVERSE;
-        player.vx = 0; player.vy = 0;
-        player.onGround = false;
-        syncPlayerToTraverse(world, player);
-        sfx('playCarabiner');
-        toast(player, 'Takılgeçe bağlandın: uzun ve kısa göbek bağları takılı (A/D: yatay hareket, R: çık).');
+      if (th && th.d <= 48) {
+        var tAnchor = th.traverse.anchors[th.segIndex];
+        startManeuver(world, player, {
+          type: 'enter_traverse', ropeId: rope.id,
+          anchorId: tAnchor ? tAnchor.id : null,
+          targetSegIndex: th.segIndex, targetT: th.t,
+          traverseId: th.traverse.id, traverseSegIndex: th.segIndex, traverseT: th.t,
+          direction: 'down', prevState: player.state
+        });
+        toast(player, 'Takılgeçe geçiş: önce uzun ve kısa göbek bağlarını takılgeçe bağla.');
         return;
       }
     }
 
-    // Mode switch Desandör <-> Frog.
+    // Mode switch Desandör <-> Cumar.
     if (input.modeSwitchPressed) {
       if (player.state === STATE.RAPPEL_STOP) {
         player.state = STATE.ASCEND_FROG;
         sfx('playCarabiner'); sfx('playAscendClick');
-        toast(player, 'Geçiş: Frog Tırmanış');
+        toast(player, 'Geçiş: Cumar Tırmanış');
       } else {
         player.state = STATE.RAPPEL_STOP;
         sfx('playCarabiner');
-        toast(player, 'Geçiş: Desandör ile İniş');
+        toast(player, 'Geçiş: Desandör ↔ Cumar');
       }
     }
 
@@ -1146,6 +1326,30 @@ function syncPlayerToRope(world, player) {
       if (input.shift) {
         detachFromRope(world, player, true);
         return;
+      }
+      // Pitch-head exit: at the top Y-Belay, step onto the side ledge, never drop.
+      if (player.segIndex === 0 && player.ropeT <= 0.14 && rope.anchors && rope.anchors[0]) {
+        var headA = rope.anchors[0];
+        var headSpot = null;
+        var headOffsets = [-16, 16, -24, 24, -32, 32];
+        for (var ho = 0; ho < headOffsets.length && !headSpot; ho++) {
+          headSpot = findFloorSpotNear(world, player.w, player.h,
+            headA.x + headOffsets[ho], headA.y, 48);
+        }
+        if (headSpot) {
+          player.x = headSpot.x; player.y = headSpot.y;
+          player.ropeId = null;
+          player.swingAngle = 0; player.swingVel = 0;
+          player.cowstailAnchorId = null;
+          player.vx = 0; player.vy = 0;
+          player.state = STATE.GROUND;
+          player.onGround = false;
+          player.coyoteTimer = 0;
+          player.fallStartY = player.y;
+          sfx('playCarabiner');
+          toast(player, 'Kuyu başına güvenli balkona çıktın.');
+          return;
+        }
       }
       if (canDetachSafely(world, player, rope)) {
         detachFromRope(world, player, false);
@@ -1214,7 +1418,7 @@ function syncPlayerToRope(world, player) {
         player.ratchetTimer = 0;
         player.stamina += 9 * dt; // Croll holds weight while you rest
       }
-      // Frog sit-up pump in rhythm (Space).
+      // Cumar sit-up pump in rhythm (Space).
       if (input.jumpPressed) {
         deltaT -= (CONFIG.FROG_PUMP_BOOST * 0.45) / segLen;
         moving = true;
@@ -1263,20 +1467,107 @@ function syncPlayerToRope(world, player) {
     player.onGround = false;
   }
 
+  function boatNearShore(boat) {
+    return boat.x <= boat.minX + 18 || boat.x >= boat.maxX - 18;
+  }
+
+  function disembarkBoat(world, player, boat) {
+    var westDist = Math.abs(boat.x - boat.minX);
+    var eastDist = Math.abs(boat.x - boat.maxX);
+    var shoreX = (westDist <= eastDist) ? boat.minX - 16 : boat.maxX + 16;
+    var spot = findFloorSpotNear(world, player.w, player.h, shoreX,
+      (typeof boat.surfaceY === 'number' ? boat.surfaceY : boat.y), 32);
+    if (spot) { player.x = spot.x; player.y = spot.y; }
+    else {
+      player.x = shoreX - player.w / 2;
+      if (typeof boat.surfaceY === 'number') player.y = boat.surfaceY - player.h - 2;
+    }
+    player.boatId = null;
+    player.state = STATE.GROUND;
+    player.vx = 0; player.vy = 0;
+    player.onGround = false;
+    player.coyoteTimer = 0;
+    player.fallStartY = player.y;
+    sfx('playFootstep', true);
+    toast(player, 'Şişme bottan indin — sulu geçiş tamam!');
+  }
+
+  function updateBoat(world, player, input, dt) {
+    var boat = findBoatById(world, player.boatId);
+    if (!boat) {
+      player.boatId = null;
+      player.state = STATE.GROUND;
+      return;
+    }
+    var dir = 0;
+    if (input.left) dir -= 1;
+    if (input.right) dir += 1;
+    if (dir !== 0) {
+      player.facing = dir;
+      boat.facing = dir;
+    }
+    var spd = CONFIG.BOAT_SPEED || 54;
+    boat.x = clamp(boat.x + dir * spd * dt, boat.minX, boat.maxX);
+    player.animTimer += dt * (dir !== 0 ? 1 : 0.2);
+    if (dir !== 0) {
+      player.stepTimer -= dt;
+      if (player.stepTimer <= 0) {
+        sfx('playFootstep', true);
+        player.stepTimer = 0.28;
+      }
+    } else {
+      player.stepTimer = 0;
+    }
+    if (typeof boat.surfaceY === 'number') {
+      player.x = boat.x - player.w / 2;
+      player.y = boat.surfaceY - player.h - 2;
+    }
+    player.vx = 0; player.vy = 0;
+    player.onGround = false;
+    if (input.interactPressed || (input.jumpPressed && boatNearShore(boat))) {
+      if (!boatNearShore(boat)) {
+        toast(player, 'Kıyıya yaklaş (A/D) ve kıyıda E tuşuyla bottan in!', 'warn');
+        sfx('playWarn');
+        return;
+      }
+      disembarkBoat(world, player, boat);
+    }
+  }
+
   function updateNearby(world, player) {
     player.nearbyInteractable = null;
     if (player.state === STATE.MANEUVER) return;
 
     var c = playerCenter(player);
 
+    if (player.state === STATE.BOAT && player.boatId != null) {
+      var boatNow = findBoatById(world, player.boatId);
+      if (boatNow) {
+        var atShore = boatNearShore(boatNow);
+        player.nearbyInteractable = {
+          kind: 'boat', obj: boatNow, rope: null,
+          label: boatNow.name || 'Şişme Bot',
+          hint: atShore ? '[E] Bottan İn (Kıyı)' : '[A/D] Kürek Çek — kıyıda [E] in'
+        };
+        return;
+      }
+    }
+
     if (player.state === STATE.TRAVERSE && player.traverseId != null) {
       var trNow = findTraverse(world, player.traverseId);
       var nearVert = closestOnRopes(world, c.x, c.y, true);
-      if (nearVert && nearVert.d <= 30) {
+      if (nearVert && nearVert.d <= 48) {
         player.nearbyInteractable = {
           kind: 'rope', obj: nearVert.rope, rope: nearVert.rope,
           label: nearVert.rope.name || 'İp',
-          hint: '[R] Dikey İpe Geç  [A/D] Takılgeçte İlerle'
+          hint: '[R] veya [E] Dikey İpe Geç  [A/D] Takılgeçte İlerle'
+        };
+      } else if (findYHangNear(world, player, 48, false)) {
+        var uHeadNow = findYHangNear(world, player, 48, false);
+        player.nearbyInteractable = {
+          kind: 'anchor', obj: uHeadNow.anchors[0], rope: uHeadNow,
+          label: 'Y-Belay (Kuyu Başı)',
+          hint: '[E] Y-Belay Kur (Dikey Hat)'
         };
       } else {
         player.nearbyInteractable = {
@@ -1292,17 +1583,17 @@ function syncPlayerToRope(world, player) {
         (player.state === STATE.RAPPEL_STOP || player.state === STATE.ASCEND_FROG)) {
       var ropeNow = findRope(world, player.ropeId);
       var nearTr = closestOnTraverses(world, c.x, c.y);
-      if (nearTr && nearTr.d <= 34) {
+      if (nearTr && nearTr.d <= 48) {
         player.nearbyInteractable = {
           kind: 'traverse', obj: nearTr.traverse, rope: ropeNow,
           label: nearTr.traverse.name || 'Takılgeç',
-          hint: '[E] Takılgeçe Geç (Yatay Hat)  [Q] Desandör/Frog'
+          hint: '[E] Takılgeçe Geç (Yatay Hat)  [Q] Desandör/Cumar'
         };
       } else {
         player.nearbyInteractable = {
           kind: 'rope', obj: ropeNow, rope: ropeNow,
           label: ropeNow ? ropeNow.name : 'İp',
-          hint: '[Q] Desandör/Frog  [R] İpten çık  [A/D] Sarkaç'
+          hint: '[Q] Desandör/Cumar  [R] İpten çık  [A/D] Sarkaç'
         };
       }
       return;
@@ -1326,7 +1617,16 @@ function syncPlayerToRope(world, player) {
       };
       return;
     }
-    var unrigged = findYHangNear(world, player, 32, false);
+    var boatNear = findBoatNear(world, player, 44);
+    if (boatNear) {
+      player.nearbyInteractable = {
+        kind: 'boat', obj: boatNear, rope: null,
+        label: boatNear.name || 'Şişme Bot',
+        hint: '[E] Şişme Bota Bin (Sulu Geçiş)'
+      };
+      return;
+    }
+    var unrigged = findYHangNear(world, player, 34, false);
     if (unrigged) {
       var head = unrigged.anchors[0];
       player.nearbyInteractable = {
@@ -1337,7 +1637,7 @@ function syncPlayerToRope(world, player) {
       return;
     }
     var hit = closestOnRopes(world, c.x, c.y, true);
-    if (hit && hit.d <= 22) {
+    if (hit && hit.d <= 34) {
       player.nearbyInteractable = {
         kind: 'rope', obj: hit.rope, rope: hit.rope,
         label: hit.rope.name || 'İp',
@@ -1346,7 +1646,7 @@ function syncPlayerToRope(world, player) {
       return;
     }
     var trHit = closestOnTraverses(world, c.x, c.y);
-    if (trHit && trHit.d <= 28) {
+    if (trHit && trHit.d <= 34) {
       player.nearbyInteractable = {
         kind: 'traverse', obj: trHit.traverse, rope: null,
         label: trHit.traverse.name || 'Takılgeç',
@@ -1386,10 +1686,10 @@ function syncPlayerToRope(world, player) {
     var i = input || {};
     return {
       left: !!i.left, right: !!i.right, up: !!i.up, down: !!i.down,
-      jump: !!i.jump, shift: !!i.shift, crawl: !!i.crawl,
+      jump: !!i.jump, shift: !!i.shift,
       jumpPressed: !!i.jumpPressed, interactPressed: !!i.interactPressed,
       ropePressed: !!i.ropePressed, modeSwitchPressed: !!i.modeSwitchPressed,
-      lampPressed: !!i.lampPressed, crawlPressed: !!i.crawlPressed,
+      lampPressed: !!i.lampPressed,
       step1Pressed: !!i.step1Pressed, step2Pressed: !!i.step2Pressed,
       step3Pressed: !!i.step3Pressed, step4Pressed: !!i.step4Pressed,
       step5Pressed: !!i.step5Pressed,
@@ -1423,6 +1723,8 @@ function syncPlayerToRope(world, player) {
       updateRope(world, player, inp, step);
     } else if (player.state === STATE.TRAVERSE) {
       updateTraverse(world, player, inp, step);
+    } else if (player.state === STATE.BOAT) {
+      updateBoat(world, player, inp, step);
     } else {
       if (player.state !== STATE.GROUND && player.state !== STATE.CRAWL && player.state !== STATE.FALLING) {
         player.state = STATE.GROUND;
