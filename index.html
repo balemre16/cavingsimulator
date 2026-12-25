@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DERİN KUYU — Pixel Art SRT Mağaracılık Oyunu</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div id="game-shell">
+    <header id="top-bar">
+      <div class="brand">
+        <span class="brand-badge">SRT</span>
+        <h1>DERİN KUYU</h1>
+        <span class="brand-sub">Karst Mağara Keşif &amp; Tek İp Tekniği</span>
+      </div>
+      <div class="top-controls">
+        <button id="btn-manual" class="pixel-btn" title="SRT El Kitabı (H)">[H] SRT El Kitabı</button>
+        <button id="btn-map" class="pixel-btn" title="Mağara Haritası (M)">[M] Harita</button>
+        <button id="btn-assist" class="pixel-btn" title="SRT Yardım Modu">SRT: Rehberli</button>
+        <button id="btn-mute" class="pixel-btn" title="Sesi Aç/Kapat (N)">[N] Ses: Açık</button>
+        <button id="btn-reset" class="pixel-btn danger" title="Son İstasyona Dön (Backspace)">Yeniden Başla</button>
+      </div>
+    </header>
+
+    <main id="viewport-wrap">
+      <canvas id="game-canvas" width="384" height="216"></canvas>
+
+      <!-- Floating contextual SRT action prompt -->
+      <div id="srt-prompt" class="hud-panel hidden" aria-live="polite">
+        <div id="srt-prompt-title" class="prompt-title"></div>
+        <div id="srt-prompt-steps" class="prompt-steps"></div>
+        <div id="srt-prompt-hint" class="prompt-hint"></div>
+      </div>
+
+      <!-- Bottom-left quick status / notifications -->
+      <div id="toast-feed" aria-live="polite"></div>
+
+      <!-- Title / Start Overlay -->
+      <div id="overlay-start" class="modal-overlay">
+        <div class="modal-card start-card">
+          <div class="pixel-crest">⛏️ KARST SPELEOLOJİ KEŞİF EKİBİ</div>
+          <h2>DERİN KUYU</h2>
+          <p class="lead">
+            Toroslar'ın derin karstik düdenine iniyorsun. <strong>Tek İp Tekniği (SRT)</strong>
+            ekipmanlarınla dikey kuyulardan in, ara istasyon (rebelay), yönlendirici (deviation)
+            ve ip düğümü geçişlerini güvenle tamamla, dar geçitlerden sürün ve <strong>6 ölçüm noktasını</strong> haritala.
+          </p>
+          <div class="controls-grid">
+            <div><kbd>A</kbd> / <kbd>D</kbd> Yürü &amp; İpte Sarkaç</div>
+            <div><kbd>W</kbd> / <kbd>S</kbd> Tırman (Frog) / İn (Stop)</div>
+            <div><kbd>Space</kbd> Zıpla / Frog Pompası</div>
+            <div><kbd>C</kbd> Dar Geçitte Sürün (Crawl)</div>
+            <div><kbd>R</kbd> İpe Bağlan / İpten Çık</div>
+            <div><kbd>Q</kbd> İniş (Stop) ↔ Tırmanış (Frog)</div>
+            <div><kbd>E</kbd> İstasyon / Emniyet Kolu / Ölçüm</div>
+            <div><kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> SRT Geçiş Adımları</div>
+            <div><kbd>F</kbd> Kafa Lambası (Düşük/Yüksek/Spot)</div>
+            <div><kbd>M</kbd> Mağara Haritası &nbsp;|&nbsp; <kbd>H</kbd> El Kitabı</div>
+          </div>
+          <div class="modal-actions">
+            <button id="btn-start-game" class="pixel-btn primary large">KEŞFE BAŞLA</button>
+            <button id="btn-open-manual-start" class="pixel-btn">SRT Tekniklerini Oku</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- SRT Field Manual Modal -->
+      <div id="overlay-manual" class="modal-overlay hidden">
+        <div class="modal-card manual-card">
+          <div class="modal-head">
+            <h3>SRT Mağaracılık El Kitabı</h3>
+            <button id="btn-close-manual" class="pixel-btn">Kapat [H]</button>
+          </div>
+          <div id="manual-content" class="manual-body"></div>
+        </div>
+      </div>
+
+      <!-- Full Survey Map Modal -->
+      <div id="overlay-map" class="modal-overlay hidden">
+        <div class="modal-card map-card">
+          <div class="modal-head">
+            <h3>Karst Mağara Topografyası (Keşif Haritası)</h3>
+            <button id="btn-close-map" class="pixel-btn">Kapat [M]</button>
+          </div>
+          <canvas id="map-canvas" width="480" height="384"></canvas>
+          <div class="map-legend">
+            <span><i class="dot dot-player"></i> Mağaracı</span>
+            <span><i class="dot dot-rope"></i> SRT İpi</span>
+            <span><i class="dot dot-anchor"></i> İstasyon / Rebelay</span>
+            <span><i class="dot dot-survey"></i> Ölçüm Noktası</span>
+            <span><i class="dot dot-camp"></i> Bivak (Pil/Dinlenme)</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Victory / Mission Complete Overlay -->
+      <div id="overlay-victory" class="modal-overlay hidden">
+        <div class="modal-card victory-card">
+          <div class="pixel-crest">★ KEŞİF TAMAMLANDI ★</div>
+          <h2>DERİN KUYU HARİTALANDI!</h2>
+          <p id="victory-summary"></p>
+          <div id="victory-stats" class="stats-grid"></div>
+          <div class="modal-actions">
+            <button id="btn-continue-explore" class="pixel-btn primary">Mağarayı Gezmeye Devam Et</button>
+            <button id="btn-restart-victory" class="pixel-btn">Yeni Keşif Başlat</button>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <footer id="hud-bar">
+      <div class="hud-group">
+        <div class="hud-item">
+          <span class="lbl">BÖLGE</span>
+          <span id="hud-zone" class="val">Giriş Galerisi</span>
+        </div>
+        <div class="hud-item">
+          <span class="lbl">DERİNLİK</span>
+          <span id="hud-depth" class="val">-0m</span>
+        </div>
+        <div class="hud-item">
+          <span class="lbl">SRT DURUMU</span>
+          <span id="hud-mode" class="val accent">Yürüyüş</span>
+        </div>
+        <div class="hud-item">
+          <span class="lbl">EMNİYET</span>
+          <span id="hud-safety" class="val">Serbest</span>
+        </div>
+      </div>
+      <div class="hud-group meters">
+        <div class="meter-box">
+          <span class="lbl">ENERJİ</span>
+          <div class="bar"><div id="bar-stamina" class="fill stamina"></div></div>
+        </div>
+        <div class="meter-box">
+          <span class="lbl">LAMBA</span>
+          <div class="bar"><div id="bar-battery" class="fill battery"></div></div>
+        </div>
+        <div class="meter-box">
+          <span class="lbl">İP SAĞLIĞI</span>
+          <div class="bar"><div id="bar-rope" class="fill rope"></div></div>
+        </div>
+        <div class="hud-item">
+          <span class="lbl">ÖLÇÜM</span>
+          <span id="hud-survey" class="val gold">0 / 6</span>
+        </div>
+      </div>
+    </footer>
+  </div>
+
+  <!-- Deterministic load order: works via file:// AND http:// -->
+  <script src="src/constants.js"></script>
+  <script src="src/caveData.js"></script>
+  <script src="src/pixelArt.js"></script>
+  <script src="src/audio.js"></script>
+  <script src="src/srtPhysics.js"></script>
+  <script src="src/renderer.js"></script>
+  <script src="src/ui.js"></script>
+  <script src="src/main.js"></script>
+</body>
+</html>

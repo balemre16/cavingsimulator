@@ -1,0 +1,7 @@
+# Local subagent runs, traces, and reports (never commit or push)
+runs/
+muse-reports/
+ori-reports/
+*.log
+.DS_Store
+Thumbs.db
